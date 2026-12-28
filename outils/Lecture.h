@@ -36,9 +36,10 @@ vector<V> lisListe(const string & nomFichier)
 
  int n = 0;
  fichier >> n;
+ Erreur::lanceSi(!fichier || n < 0, "fichier mal formé " + nomFichier);
  vector<V> liste(n);
  for (V & v : liste) fichier >> v;
- Erreur::lanceSi(!fichier || n < 0, "fichier mal formé " + nomFichier);
+ Erreur::lanceSi(!fichier, "fichier mal formé " + nomFichier);
  return liste;
 }
 
