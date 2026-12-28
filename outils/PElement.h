@@ -9,6 +9,8 @@
 #ifndef PELEMENT_H
 #define PELEMENT_H
 #include <string>
+#include <cstddef>
+#include <sstream>
 
 
 using namespace std ;
