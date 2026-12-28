@@ -129,5 +129,6 @@ int main()
     testLecture();
     testSommet();
     testArete();
+     testGraphe(); 
     return 0;
 }
