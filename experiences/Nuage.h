@@ -5,9 +5,6 @@
 #ifndef NUAGES_H
 #define NUAGES_H
 
-#ifndef NUAGE_H_
-#define NUAGE_H_
-
 #include <cmath>
 #include <random>
 #include <vector>
