@@ -1,0 +1,16 @@
+# fichiers compilés
+build/
+cmake-build-*/
+classes/
+out/
+*.o
+*.obj
+*.exe
+*.class
+*.jar
+
+# éditeurs
+.idea/
+.vscode/
+*.iml
+.DS_Store
