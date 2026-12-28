@@ -2,56 +2,31 @@
 
 ## Ce que GitHub refuse
 
-- pousser directement sur `main`, même pour le propriétaire du repo ;
-- forcer un push (`git push --force`) sur `main`, ou supprimer `main` ;
-- fusionner une pull request sans l'accord d'au moins **un autre membre** du groupe ;
-- fusionner si la vérification automatique est rouge ;
-- fusionner s'il reste un commentaire non résolu.
+- pousser directement sur `main` : on passe par une branche et une pull request ;
+- fusionner si la vérification automatique est rouge (compilation et tests) ;
+- fusionner sans avoir la dernière version de `main` dans sa branche ;
+- fusionner s'il reste un commentaire de relecture non résolu ;
+- `git push --force`, sur toutes les branches : personne ne peut effacer les commits d'un autre.
 
-Si on ajoute du code après un accord, il faut redemander l'accord.
+Aucun accord d'un autre membre n'est demandé : **la relecture est faite par Copilot ou Claude**.
 
-## Travailler, étape par étape
+## Travailler
 
-1. Partir d'un `main` à jour :
+    git switch main
+    git pull
+    git switch -c prenom/ma-tache
+    # ... commits ...
+    git push -u origin prenom/ma-tache
 
-       git switch main
-       git pull
+1. Ouvrir une pull request vers `main` sur GitHub.
+2. Demander la relecture à Copilot (*Reviewers* → *Copilot*), ou à Claude en lui donnant le lien.
+3. Corriger ce qui est juste, puis cliquer sur *Resolve conversation* pour chaque commentaire.
+4. Quand tout est vert : **Squash and merge**.
 
-2. Créer une branche, une par tâche :
+Si `main` a avancé entre-temps : bouton *Update branch* de la pull request, puis `git pull`.
 
-       git switch -c feat/lp-rounding
+## Trois habitudes
 
-3. Faire de petits commits, puis pousser la branche :
-
-       git push -u origin feat/lp-rounding
-
-4. Ouvrir une pull request vers `main` sur GitHub et demander une relecture.
-5. Corriger selon les remarques, puis fusionner avec **Squash and merge**.
-6. Supprimer la branche.
-
-En cas de conflit avec `main` : `git fetch`, puis `git merge origin/main` dans sa branche.
-
-## Noms
-
-| Début | Pour | Exemple de branche | Exemple de commit |
-|---|---|---|---|
-| `feat` | une nouveauté | `feat/triangulation` | `feat: insertion d'un point` |
-| `fix` | une correction | `fix/arc-orientation` | `fix: orientation des arcs` |
-| `docs` | la documentation, l'UML | `docs/readme` | `docs: explique la compilation` |
-| `test` | les tests | `test/graphe` | `test: copie d'un BRep` |
-
-## Avant de demander une relecture
-
-- le code compile sans avertissement et les tests passent ;
-- la pull request ne traite qu'un seul sujet ;
-- pas de copier-coller : on écrit une fonction (consigne de M. Michel) ;
-- on préfère les fonctions virtuelles et les templates aux longs `if/else` et `switch` ;
-- aucun fichier compilé (`.exe`, `.o`, `.class`, dossier `build`) ;
-- l'auteur sait expliquer chaque ligne : elle peut être demandée en soutenance.
-
-## Quand on relit
-
-- on lit vraiment le code, on ne valide pas sans regarder ;
-- on répond en moins de 24 h ;
-- on critique le code, pas la personne, et on propose une solution ;
-- si on ne comprend pas, on pose la question avant d'accepter.
+- une branche = une personne = une tâche, on ne pousse pas sur la branche d'un autre ;
+- on prévient le groupe avant de modifier un fichier sur lequel quelqu'un travaille ;
+- l'IA peut se tromper : l'auteur doit savoir expliquer son code en soutenance.
