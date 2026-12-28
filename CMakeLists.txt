@@ -3,9 +3,9 @@ project(galerie CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-include_directories(outils graphe triangulation couverture affichage)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})
 
-include_directories(${CMAKE_SOURCE_DIR})
+include_directories(outils graphe triangulation couverture affichage)
 
 add_executable(galerie main.cpp)
 add_executable(testGraphe testGraphe.cpp)
