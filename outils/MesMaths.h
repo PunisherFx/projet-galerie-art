@@ -68,6 +68,7 @@ public:
      * algo de Box-Muller
      *
      * */
+/*
     static double randomGaussv0()
     {
         double y1 = random();
@@ -90,7 +91,7 @@ public:
 
         return r*t;
     }
-
+*/
 
 };
 
