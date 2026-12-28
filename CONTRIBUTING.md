@@ -3,12 +3,14 @@
 ## Ce que GitHub refuse
 
 - pousser directement sur `main` : on passe par une branche et une pull request ;
-- fusionner si la vérification automatique est rouge (compilation et tests) ;
+- fusionner si une vérification est rouge : compilation, tests ou relecture de Claude ;
+- fusionner si un commit est signé par une IA (Claude, Copilot, Cursor...) ou poussé par un bot ;
 - fusionner sans avoir la dernière version de `main` dans sa branche ;
 - fusionner s'il reste un commentaire de relecture non résolu ;
 - `git push --force`, sur toutes les branches : personne ne peut effacer les commits d'un autre.
 
-Aucun accord d'un autre membre n'est demandé : **la relecture est faite par Copilot ou Claude**.
+Aucun accord d'un autre membre n'est demandé : **Claude relit chaque pull request tout seul**, et
+recommence à chaque push. S'il trouve un vrai problème, c'est l'auteur qui corrige son code.
 
 ## Travailler
 
@@ -19,14 +21,17 @@ Aucun accord d'un autre membre n'est demandé : **la relecture est faite par Cop
     git push -u origin prenom/ma-tache
 
 1. Ouvrir une pull request vers `main` sur GitHub.
-2. Demander la relecture à Copilot (*Reviewers* → *Copilot*), ou à Claude en lui donnant le lien.
-3. Corriger ce qui est juste, puis cliquer sur *Resolve conversation* pour chaque commentaire.
+2. Attendre les vérifications et la relecture de Claude, quelques minutes.
+3. Corriger son code, pousser, puis cliquer sur *Resolve conversation* pour chaque commentaire.
+   Si Claude se trompe, répondre au commentaire pour l'expliquer et prévenir le propriétaire du repo.
 4. Quand tout est vert : **Squash and merge**.
 
 Si `main` a avancé entre-temps : bouton *Update branch* de la pull request, puis `git pull`.
 
-## Trois habitudes
+## Les habitudes
 
 - une branche = une personne = une tâche, on ne pousse pas sur la branche d'un autre ;
 - on prévient le groupe avant de modifier un fichier sur lequel quelqu'un travaille ;
+- c'est un membre du groupe qui fait ses commits et les pousse, pas une IA ni un bot. On évite le
+  bouton *Commit suggestion*, qui peut ajouter l'IA comme co-auteur ;
 - l'IA peut se tromper : l'auteur doit savoir expliquer son code en soutenance.
