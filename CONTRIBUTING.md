@@ -4,6 +4,7 @@
 
 - pousser directement sur `main` : on passe par une branche et une pull request ;
 - fusionner si une vérification est rouge : compilation, tests ou relecture de Claude ;
+- fusionner si un commit est signé par une IA (Claude, Copilot, Cursor...) ou poussé par un bot ;
 - fusionner sans avoir la dernière version de `main` dans sa branche ;
 - fusionner s'il reste un commentaire de relecture non résolu ;
 - `git push --force`, sur toutes les branches : personne ne peut effacer les commits d'un autre.
@@ -27,8 +28,10 @@ recommence à chaque push. S'il trouve un vrai problème, c'est l'auteur qui cor
 
 Si `main` a avancé entre-temps : bouton *Update branch* de la pull request, puis `git pull`.
 
-## Trois habitudes
+## Les habitudes
 
 - une branche = une personne = une tâche, on ne pousse pas sur la branche d'un autre ;
 - on prévient le groupe avant de modifier un fichier sur lequel quelqu'un travaille ;
+- on écrit son code soi-même : l'IA peut expliquer ou relire, pas faire la tâche à notre place.
+  On corrige à la main, sans le bouton *Commit suggestion*, qui peut ajouter l'IA comme co-auteur ;
 - l'IA peut se tromper : l'auteur doit savoir expliquer son code en soutenance.
