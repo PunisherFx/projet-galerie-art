@@ -32,6 +32,6 @@ Si `main` a avancé entre-temps : bouton *Update branch* de la pull request, pui
 
 - une branche = une personne = une tâche, on ne pousse pas sur la branche d'un autre ;
 - on prévient le groupe avant de modifier un fichier sur lequel quelqu'un travaille ;
-- on écrit son code soi-même : l'IA peut expliquer ou relire, pas faire la tâche à notre place.
-  On corrige à la main, sans le bouton *Commit suggestion*, qui peut ajouter l'IA comme co-auteur ;
+- c'est un membre du groupe qui fait ses commits et les pousse, pas une IA ni un bot. On évite le
+  bouton *Commit suggestion*, qui peut ajouter l'IA comme co-auteur ;
 - l'IA peut se tromper : l'auteur doit savoir expliquer son code en soutenance.
