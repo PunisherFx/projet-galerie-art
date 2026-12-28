@@ -21,7 +21,7 @@
 #include <Lecture.h>
 #include <Sommet.h>
 #include <Arete.h>
-
+#include <functional>
 //-------------------------------------------------------------------------------------------
 // Outils communs à Graphe<S,T> et BRep<R,S,T>. GELEMENT = Sommet<T>, Arete<S,T> ou Face<R,S,T>
 //-------------------------------------------------------------------------------------------
@@ -269,7 +269,60 @@ for (; l; l = l->s) r.push_back(l->v);
 reverse(r.begin(), r.end());
 return r;
 }
+ /** retourne la premiere valeur de l qui verifie condition, NULL si elle n'existe pas */
+ template <class CONDITION>
+ static T * cherche(const PElement<T> * l, const CONDITION & condition)
+ {
+  for (; l != NULL; l = l->s) if (condition(l->v)) return l->v;
+  return NULL;
+ }
 
+ /** construit la liste des valeurs de l qui verifient condition (les valeurs ne sont pas copiees) */
+ template <class CONDITION>
+ static PElement<T> * filtre(const PElement<T> * l, const CONDITION & condition)
+ {
+  PElement<T> * r = NULL;
+  for (; l != NULL; l = l->s) if (condition(l->v)) r = new PElement<T>(l->v, r);
+  return r;
+ }
+
+ /** inverse l'ordre des maillons */
+ static void retourne(PElement<T> * & l)
+ {
+  PElement<T> * r = NULL;
+  while (l != NULL)
+  {
+   PElement<T> * suivant = l->s;
+   l->s = r;
+   r = l;
+   l = suivant;
+  }
+  l = r;
+ }
+
+ /** efface les maillons ET les valeurs qui verifient condition */
+ template <class CONDITION>
+ static void efface3(const CONDITION & condition, PElement<T> * & l)
+ {
+  PElement<T> * gardes = NULL;
+  while (l != NULL)
+  {
+   PElement<T> * suivant = l->s;
+   if (condition(l->v)) { delete l->v; delete l; }
+   else { l->s = gardes; gardes = l; }
+   l = suivant;
+  }
+  retourne(gardes); // pour garder le meme ordre qu'au depart
+  l = gardes;
+ }
+
+ /** plus petit intervalle [min,max] contenant f(v) pour toutes les valeurs v de l. l ne doit pas etre vide */
+ template <class Q, class FONCTEUR>
+ static void minMaxBoite(const PElement<T> * l, Q & min, Q & max, const FONCTEUR & f,
+                         const function<void(const Q &, Q &, Q &)> & englobant)
+ {
+  for (min = max = f(l->v); l != NULL; l = l->s) englobant(f(l->v), min, max);
+ }
 };
 
 template <class S, class T>
