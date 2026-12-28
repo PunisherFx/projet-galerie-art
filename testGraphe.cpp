@@ -8,6 +8,8 @@
 #include <PElement.h>
 #include <Lecture.h>
 #include <Erreur.h>
+#include <Sommet.h>
+#include <Arete.h>
 
 using namespace std;
 
@@ -61,10 +63,35 @@ void testLecture()
     }
     verifie("fichier absent : une Erreur est lancee", erreur);
 }
+void testSommet()
+{
+    Sommet<int> s(4, 10); // clef = 4, info = 10
 
+    verifie("sommet : clef et info", s.clef == 4 && s.info == 10);
+    verifie("sommet : isole a la creation", s.occ == 0);
+}
+
+void testArete()
+{
+    Sommet<int> s1(0, 10), s2(1, 20), s3(2, 30);
+
+    {
+        Arete<string,int> a(3, "a", &s1, &s2);
+
+        verifie("arete : extremites", a.debut() == &s1 && a.fin() == &s2);
+        verifie("arete : occ des sommets", s1.occ == 1 && s2.occ == 1);
+        verifie("arete : autreExtremite", a.autreExtremite(&s1) == &s2 && a.autreExtremite(&s2) == &s1);
+        verifie("arete : estEgal dans les 2 sens", a.estEgal(&s1, &s2) && a.estEgal(&s2, &s1));
+        verifie("arete : estEgal faux", !a.estEgal(&s1, &s3));
+    } // ici l'arete est detruite
+
+    verifie("arete detruite : occ revient a 0", s1.occ == 0 && s2.occ == 0);
+}
 int main()
 {
     testPElement();
     testLecture();
+    testSommet();
+    testArete();
     return 0;
 }
