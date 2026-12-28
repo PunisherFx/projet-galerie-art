@@ -163,6 +163,7 @@ int main()
     testLecture();
     testSommet();
     testArete();
-     testGraphe(); 
+        testGraphe();
+    testNuage();
     return 0;
 }
