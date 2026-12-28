@@ -7,5 +7,8 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})
 
 include_directories(outils graphe triangulation couverture affichage)
 
-add_executable(galerie main.cpp)
+add_executable(galerie main.cpp
+        graphe/Sommet.h
+        graphe/Graphe.h
+        graphe/Arc.h)
 add_executable(testGraphe testGraphe.cpp)

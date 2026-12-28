@@ -8,6 +8,9 @@
 #include <PElement.h>
 #include <Lecture.h>
 #include <Erreur.h>
+#include <Sommet.h>
+#include <Arete.h>
+#include <Graphe.h>
 
 using namespace std;
 
@@ -61,10 +64,71 @@ void testLecture()
     }
     verifie("fichier absent : une Erreur est lancee", erreur);
 }
+void testSommet()
+{
+    Sommet<int> s(4, 10); // clef = 4, info = 10
 
+    verifie("sommet : clef et info", s.clef == 4 && s.info == 10);
+    verifie("sommet : isole a la creation", s.occ == 0);
+}
+
+void testArete()
+{
+    Sommet<int> s1(0, 10), s2(1, 20), s3(2, 30);
+
+    {
+        Arete<string,int> a(3, "a", &s1, &s2);
+
+        verifie("arete : extremites", a.debut() == &s1 && a.fin() == &s2);
+        verifie("arete : occ des sommets", s1.occ == 1 && s2.occ == 1);
+        verifie("arete : autreExtremite", a.autreExtremite(&s1) == &s2 && a.autreExtremite(&s2) == &s1);
+        verifie("arete : estEgal dans les 2 sens", a.estEgal(&s1, &s2) && a.estEgal(&s2, &s1));
+        verifie("arete : estEgal faux", !a.estEgal(&s1, &s3));
+    } // ici l'arete est detruite
+
+    verifie("arete detruite : occ revient a 0", s1.occ == 0 && s2.occ == 0);
+}
+void testGraphe()
+{
+    Graphe<string,int> g;
+    Sommet<int> * s1 = g.creeSommet(10), * s2 = g.creeSommet(20), * s3 = g.creeSommet(30);
+    Arete<string,int> * a = g.creeArete("a", s1, s2);
+    g.creeArete("b", s2, s3);
+
+    verifie("graphe : nombre de sommets et d'aretes", g.nombreSommets() == 3 && g.nombreAretes() == 2);
+    verifie("graphe : ordre de creation", g.sommets()[0] == s1 && g.aretes()[0] == a);
+    verifie("graphe : recherche par clef", g.getSommetParClef(s2->clef) == s2 && g.getSommetParClef(99) == NULL);
+    verifie("graphe : recherche par sommets", g.getAreteParSommets(s2, s1) == a && g.getAreteParSommets(s1, s3) == NULL);
+
+    PElement<Sommet<int>> * voisins = g.voisins(s2);
+    verifie("graphe : voisins", PElement<Sommet<int>>::taille(voisins) == 2);
+    PElement<Sommet<int>>::efface1(voisins);
+
+    // un graphe ecrit puis relu doit etre identique
+    stringstream fichier;
+    fichier << g;
+    Graphe<string,int> relu;
+    fichier >> relu;
+    verifie("graphe : ecriture puis lecture", (string)relu == (string)g);
+
+    // s1 est encore relie a une arete : on n'a pas le droit de l'effacer
+    bool erreur = false;
+    try { g.effaceSommetIsole(s1); }
+    catch (const Erreur &) { erreur = true; }
+    verifie("graphe : effacement interdit d'un sommet relie", erreur);
+
+    Graphe<string,int> copie(g);
+    g.effaceAreteIsolee(a);
+    g.effaceSommetIsole(s1);
+    verifie("graphe : effacement", g.nombreSommets() == 2 && g.nombreAretes() == 1 && s1 == NULL);
+    verifie("graphe : la copie n'a pas change", copie.nombreSommets() == 3 && copie.nombreAretes() == 2);
+}
 int main()
 {
     testPElement();
     testLecture();
+    testSommet();
+    testArete();
+     testGraphe(); 
     return 0;
 }
