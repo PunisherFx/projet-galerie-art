@@ -55,7 +55,8 @@ operator string() const
 ostringstream s;
 
 s << "Arc = \n";
-s << "clef Arete = " << arete->clef << "\n";
+if (arete) s << "clef Arete = " << arete->clef << "\n";
+else s << "clef Arete = NULL\n";
 s << "orientation = " << orientation;
 
 return s.str();
