@@ -5,10 +5,10 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})
 
-include_directories(outils graphe triangulation couverture affichage)
-
+include_directories(outils graphe triangulation couverture affichage experiences)
 add_executable(galerie main.cpp
         graphe/Sommet.h
         graphe/Graphe.h
-        graphe/Arc.h)
+        graphe/Arc.h
+        experiences/Nuage.h)
 add_executable(testGraphe testGraphe.cpp)

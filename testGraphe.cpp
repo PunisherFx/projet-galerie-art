@@ -11,6 +11,8 @@
 #include <Sommet.h>
 #include <Arete.h>
 #include <Graphe.h>
+#include <Vecteur2D.h>
+#include <Nuage.h>
 
 using namespace std;
 
@@ -122,6 +124,38 @@ void testGraphe()
     g.effaceSommetIsole(s1);
     verifie("graphe : effacement", g.nombreSommets() == 2 && g.nombreAretes() == 1 && s1 == NULL);
     verifie("graphe : la copie n'a pas change", copie.nombreSommets() == 3 && copie.nombreAretes() == 2);
+}
+void testNuage()
+{
+    // un carre de cote 4, avec un point tous les 1 : 16 points
+    vector<Vecteur2D> carre;
+    for (int i = 0; i < 4; i++) carre.push_back(Vecteur2D(i, 0));
+    for (int i = 0; i < 4; i++) carre.push_back(Vecteur2D(4, i));
+    for (int i = 0; i < 4; i++) carre.push_back(Vecteur2D(4 - i, 4));
+    for (int i = 0; i < 4; i++) carre.push_back(Vecteur2D(0, 4 - i));
+
+    verifie("nuage : pas du contour", fabs(Nuage::calculePas(carre) - 1) < 1e-9);
+
+    vector<Vecteur2D> simple = Nuage::simplifie(carre, 2);
+    verifie("nuage : contour simplifie", simple.size() == 8 && fabs(Nuage::calculePas(simple) - 2) < 1e-9);
+
+    vector<Vecteur2D> a = Nuage::cree(carre, 1, 5), b = Nuage::cree(carre, 1, 5), c = Nuage::cree(carre, 1, 6);
+    verifie("nuage : meme graine, meme nuage", a.size() == b.size() && (a[0] - b[0]).norme() == 0);
+    verifie("nuage : autre graine, autre nuage", (a[0] - c[0]).norme() > 1e-6);
+
+    double distanceMin = 1000;
+    for (size_t i = 0; i < a.size(); i++)
+        for (size_t j = 0; j < i; j++) distanceMin = min(distanceMin, (a[i] - a[j]).norme());
+    verifie("nuage : distance minimale = pas", fabs(distanceMin - 1) < 1e-9);
+
+    Vecteur2D basGauche = a[0], hautDroit = a[0];
+    for (const Vecteur2D & p : a) Vecteur2D::englobant(p, basGauche, hautDroit);
+    verifie("nuage : recouvre le contour", basGauche.x <= 0 && basGauche.y <= 0 && hautDroit.x >= 4 && hautDroit.y >= 4);
+
+    bool erreur = false;
+    try { Nuage::simplifie(carre, 0); }
+    catch (const Erreur &) { erreur = true; }
+    verifie("nuage : k = 0 est refuse", erreur);
 }
 int main()
 {
