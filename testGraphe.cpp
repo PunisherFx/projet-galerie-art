@@ -13,6 +13,9 @@
 #include <Graphe.h>
 #include <Vecteur2D.h>
 #include <Nuage.h>
+#include <GloutonDegreMax.h>
+#include <GloutonCouplage.h>
+#include <filesystem>
 
 using namespace std;
 
@@ -157,13 +160,71 @@ void testNuage()
     catch (const Erreur &) { erreur = true; }
     verifie("nuage : k = 0 est refuse", erreur);
 }
+void testExperts()
+{
+    Graphe<int,int> graphe;
+    auto * a = graphe.creeSommet(1);
+    auto * b = graphe.creeSommet(2);
+    graphe.creeArete(1, a, b);
+    Sommet<int> autre(a->clef, a->info);
+
+    auto valide = [&graphe](const vector<Sommet<int> *> & couverture)
+    {
+        try { AlgoCouverture<int,int>::verifie(graphe, couverture); }
+        catch (const Erreur &) { return false; }
+        return true;
+    };
+
+    verifie("experts : couverture valide", valide({a}));
+    verifie("experts : sommet en double", !valide({a, a}));
+    verifie("experts : sommet hors du graphe", !valide({a, &autre}));
+    verifie("experts : arete non couverte", !valide({}));
+}
+
+vector<int> numerosFigure(const AlgoCouverture<int,int> & algo, const Graphe<int,int> & graphe)
+{
+    auto couverture = algo.calcule(graphe);
+    algo.verifie(graphe, couverture);
+    vector<int> numeros;
+    for (auto * s : couverture) numeros.push_back(s->info);
+    return numeros;
+}
+
+void testGloutons()
+{
+    Graphe<int,int> graphe;
+    GloutonDegreMax<int,int> degre;
+    GloutonCouplage<int,int> couplage;
+    verifie("gloutons : graphe vide", degre.calcule(graphe).empty() && couplage.calcule(graphe).empty());
+
+    // On cree les feuilles avant le centre pour tester le choix du degre maximum.
+    auto * a = graphe.creeSommet(1, 10);
+    auto * b = graphe.creeSommet(2, 20);
+    auto * centre = graphe.creeSommet(3, 30);
+    graphe.creeSommet(4, 40);
+    graphe.creeArete(1, a, centre);
+    graphe.creeArete(1, b, centre);
+    verifie("degre max : centre seul", degre.calcule(graphe) == vector<Sommet<int> *>{centre});
+    verifie("couplage : premiere arete", couplage.calcule(graphe) == vector<Sommet<int> *>{a, centre});
+
+    ifstream fichier(filesystem::path(__FILE__).parent_path() / "donnees/graphe_figure1.txt");
+    Erreur::lanceSi(!fichier, "impossible de lire le graphe de la figure 1");
+    fichier >> graphe;
+    string avant = graphe;
+    verifie("figure 1 : degre max", numerosFigure(degre, graphe) == vector<int>{6, 7, 1, 3, 8, 9, 10});
+    verifie("figure 1 : couplage", numerosFigure(couplage, graphe) == vector<int>{1, 2, 3, 4, 5, 6, 7, 8, 9, 10});
+    verifie("gloutons : graphe intact", (string)graphe == avant);
+}
+
 int main()
 {
     testPElement();
     testLecture();
     testSommet();
     testArete();
-        testGraphe();
+    testGraphe();
     testNuage();
+    testExperts();
+    testGloutons();
     return 0;
 }

@@ -19,7 +19,7 @@ public:
 
     static constexpr float PI = 3.14159265;
     static constexpr float DEUXPI = 2*PI;
-    static constexpr float racineDEUXPI = sqrt(DEUXPI);
+    inline static const float racineDEUXPI = sqrt(DEUXPI);
     //resolutionSysteme22
 
     /**
