@@ -12,3 +12,6 @@ add_executable(galerie main.cpp
         graphe/Arc.h
         experiences/Nuage.h)
 add_executable(testGraphe testGraphe.cpp)
+add_library(simplexe STATIC couverture/Simplexe.cpp)
+target_link_libraries(galerie PRIVATE simplexe)
+target_link_libraries(testGraphe PRIVATE simplexe)
