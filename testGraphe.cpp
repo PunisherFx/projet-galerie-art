@@ -13,6 +13,7 @@
 #include <Graphe.h>
 #include <Vecteur2D.h>
 #include <Nuage.h>
+#include "experiences/Nuage.h"
 #include <GloutonDegreMax.h>
 #include <GloutonCouplage.h>
 #include <Simplexe.h>

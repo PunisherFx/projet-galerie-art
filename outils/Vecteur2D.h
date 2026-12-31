@@ -12,8 +12,8 @@
 #include <sstream>
 #include <iostream>
 #include <functional>
-#include <MesMaths.h>
-#include <Operateurs.h>
+#include "MesMaths.h"
+#include "Operateurs.h"
 
 using namespace std;
 
