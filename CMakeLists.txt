@@ -10,5 +10,23 @@ include_directories(outils graphe triangulation couverture affichage)
 add_executable(galerie main.cpp
         graphe/Sommet.h
         graphe/Graphe.h
-        graphe/Arc.h)
+        graphe/Arc.h
+        triangulation/Nuage.cpp
+        triangulation/Nuage.h
+        triangulation/Contour.cpp
+        triangulation/Contour.h
+        graphe/Face.h
+        graphe/BRep.h
+        triangulation/Triangulation.cpp
+        triangulation/Triangulation.h
+)
 add_executable(testGraphe testGraphe.cpp)
+add_executable(testTriangulation
+        testTriangulation.cpp
+        triangulation/Nuage.cpp
+        triangulation/Nuage.h
+        triangulation/Contour.cpp
+        triangulation/Contour.h
+        triangulation/Triangulation.cpp
+        triangulation/Triangulation.h
+)
