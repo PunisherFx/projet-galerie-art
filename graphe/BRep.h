@@ -212,6 +212,13 @@ nombreSommets = PElement<Sommet<T>>::taille(this->lSommets);
 return nombreFaces + nombreSommets - nombreAretes;
 }
 
+ ~BRep() {
+ PElement<Face<R,S,T>>::efface2(lFaces);
+}
+
+ BRep(const BRep&) = delete;
+ BRep& operator=(const BRep&) = delete;
+
 //-------------------- BRep -----------------------------
 };
 
