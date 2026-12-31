@@ -1,0 +1,185 @@
+graphe
+prochaine clef = 29
+nombre de sommets = 11
+sommet : 
+occ = 3
+clef = 10
+info = 
+11
+sommet : 
+occ = 4
+clef = 9
+info = 
+10
+sommet : 
+occ = 2
+clef = 8
+info = 
+9
+sommet : 
+occ = 3
+clef = 7
+info = 
+8
+sommet : 
+occ = 5
+clef = 6
+info = 
+7
+sommet : 
+occ = 5
+clef = 5
+info = 
+6
+sommet : 
+occ = 3
+clef = 4
+info = 
+5
+sommet : 
+occ = 2
+clef = 3
+info = 
+4
+sommet : 
+occ = 4
+clef = 2
+info = 
+3
+sommet : 
+occ = 3
+clef = 1
+info = 
+2
+sommet : 
+occ = 2
+clef = 0
+info = 
+1
+nombre d'arêtes = 18
+arête : 
+occ = 0
+clef = 28
+info = 
+1
+clef debut = 9
+clef fin = 10
+arête : 
+occ = 0
+clef = 27
+info = 
+1
+clef debut = 8
+clef fin = 9
+arête : 
+occ = 0
+clef = 26
+info = 
+1
+clef debut = 7
+clef fin = 10
+arête : 
+occ = 0
+clef = 25
+info = 
+1
+clef debut = 6
+clef fin = 10
+arête : 
+occ = 0
+clef = 24
+info = 
+1
+clef debut = 6
+clef fin = 9
+arête : 
+occ = 0
+clef = 23
+info = 
+1
+clef debut = 5
+clef fin = 9
+arête : 
+occ = 0
+clef = 22
+info = 
+1
+clef debut = 4
+clef fin = 8
+arête : 
+occ = 0
+clef = 21
+info = 
+1
+clef debut = 6
+clef fin = 7
+arête : 
+occ = 0
+clef = 20
+info = 
+1
+clef debut = 5
+clef fin = 6
+arête : 
+occ = 0
+clef = 19
+info = 
+1
+clef debut = 4
+clef fin = 5
+arête : 
+occ = 0
+clef = 18
+info = 
+1
+clef debut = 3
+clef fin = 7
+arête : 
+occ = 0
+clef = 17
+info = 
+1
+clef debut = 2
+clef fin = 6
+arête : 
+occ = 0
+clef = 16
+info = 
+1
+clef debut = 2
+clef fin = 5
+arête : 
+occ = 0
+clef = 15
+info = 
+1
+clef debut = 1
+clef fin = 5
+arête : 
+occ = 0
+clef = 14
+info = 
+1
+clef debut = 0
+clef fin = 4
+arête : 
+occ = 0
+clef = 13
+info = 
+1
+clef debut = 2
+clef fin = 3
+arête : 
+occ = 0
+clef = 12
+info = 
+1
+clef debut = 1
+clef fin = 2
+arête : 
+occ = 0
+clef = 11
+info = 
+1
+clef debut = 0
+clef fin = 1
