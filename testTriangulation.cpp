@@ -2,9 +2,9 @@
 // Created by 33678 on 29/12/2026.
 //
 
-#include "triangulation\Nuage.h"
+#include "triangulation/Nuage.h"
 #include "triangulation/Contour.h"
-#include "outils\Vecteur2D.h"
+#include "outils/Vecteur2D.h"
 #include "graphe/Face.h"
 #include "graphe/BRep.h"
 #include "triangulation/Triangulation.h"
