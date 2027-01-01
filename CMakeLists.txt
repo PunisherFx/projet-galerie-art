@@ -33,3 +33,4 @@ add_executable(testTriangulation
         triangulation/Contour.h
         triangulation/Triangulation.h
 )
+add_subdirectory(affichage)
