@@ -2,422 +2,112 @@
 // Created by 33678 on 30/12/2026.
 //
 
-#include <iostream>
-#include <cmath>
 #include "Triangulation.h"
+#include "Contour.h"
 #include "Nuage.h"
 
-Triangulation::Triangulation()
+Triangulation::Triangulation(const vector<Vecteur2D> & contour, const vector<Vecteur2D> & nuage)
+    : trianglePlat(&longueur), planaire(&trianglePlat)
 {
+    const vector<Vecteur2D> N2 = construireN2(pointsDansContour(nuage, contour), contour);
+
+    creerBoite(N2);
+    for (const Vecteur2D & p : N2) insererPoint(p);
+    nettoyer(contour);
 }
 
-void Triangulation::initialiserTriangulation(double xmin, double xmax, double ymin, double ymax) {
-    Vecteur2D pointsBoite[4];
-    initialiserBoite(xmin, xmax,ymin, ymax,pointsBoite);
-
-    Sommet<Vecteur2D>* A = maTriangulation.creeSommet(pointsBoite[0]);
-    Sommet<Vecteur2D>* B = maTriangulation.creeSommet(pointsBoite[1]);
-    Sommet<Vecteur2D>* C = maTriangulation.creeSommet(pointsBoite[2]);
-    Sommet<Vecteur2D>* D = maTriangulation.creeSommet(pointsBoite[3]);
-
-    Arete<int, Vecteur2D>* AB = maTriangulation.creeArete(0, A, B);
-    Arete<int, Vecteur2D>* BC = maTriangulation.creeArete(0, B, C);
-    Arete<int, Vecteur2D>* CD = maTriangulation.creeArete(0, C, D);
-    Arete<int, Vecteur2D>* DA = maTriangulation.creeArete(0, D, A);
-    Arete<int, Vecteur2D>* AC = maTriangulation.creeArete(0, A, C);
-
-
-    // 4. Création de la première face ABC
-    Arete<int, Vecteur2D>* aretesABC[3] = {
-        AB, BC, AC
-    };
-
-    maTriangulation.creeFace(0, aretesABC);
-
-
-    // 5. Création de la deuxième face ACD
-    Arete<int, Vecteur2D>* aretesACD[3] = {
-        AC, CD, DA
-    };
-
-    maTriangulation.creeFace(0, aretesACD);
-}
-
-void Triangulation::afficherStatistiques() const
+/** 4.3.1 : g0 = 2 triangles qui forment un rectangle plus grand que tous les points */
+void Triangulation::creerBoite(const vector<Vecteur2D> & points)
 {
-    cout << "===== TRIANGULATION =====" << endl;
+    vector<SommetT *> coins;
+    for (const Vecteur2D & p : initialiserBoite(points)) coins.push_back(maTriangulation.creeSommet(p));
 
-    cout << "Nombre de sommets : "
-         << maTriangulation.nombreSommets() << endl;
-
-    cout << "Nombre d'aretes : "
-         << maTriangulation.nombreAretes() << endl;
-
-    cout << "Nombre de faces : "
-         << maTriangulation.nombreFaces() << endl;
+    creerTriangle(coins[0], coins[1], coins[2]);
+    creerTriangle(coins[0], coins[2], coins[3]);
 }
 
-bool Triangulation::estDansTriangle(const Vecteur2D& P, const Vecteur2D& A, const Vecteur2D& B, const Vecteur2D& C ) const {
-    const double epsilon = 1e-9;
-
-    double d1 = (B.x - A.x) * (P.y - A.y)
-              - (B.y - A.y) * (P.x - A.x);
-
-    double d2 = (C.x - B.x) * (P.y - B.y)
-              - (C.y - B.y) * (P.x - B.x);
-
-    double d3 = (A.x - C.x) * (P.y - C.y)
-              - (A.y - C.y) * (P.x - C.x);
-
-    bool negatif = (d1 < -epsilon) ||
-                   (d2 < -epsilon) ||
-                   (d3 < -epsilon);
-
-    bool positif = (d1 > epsilon) ||
-                   (d2 > epsilon) ||
-                   (d3 > epsilon);
-
-    return !(negatif && positif);
-}
-
-Face<int, int, Vecteur2D>* Triangulation::trouverFaceContenant(const Vecteur2D& point){
-    PElement<Face<int, int, Vecteur2D>>* courant = maTriangulation.lFaces;
-
-    while (courant != NULL) {
-        Face<int, int, Vecteur2D>* face = courant->v;
-
-        Vecteur2D A = face->contour[0].debut()->info;
-        Vecteur2D B = face->contour[0].fin()->info;
-        Vecteur2D C = face->contour[1].fin()->info;
-
-        if (estDansTriangle(point, A, B, C)) {
-            return face;
-        }
-
-        courant = courant->s;
-    }
-
-    return NULL;
-}
-
-bool Triangulation::insererPoint(const Vecteur2D& point)
+/** 5.1 et 5.2 : remplace le triangle qui contient le point par 3 triangles, puis les ameliore */
+void Triangulation::insererPoint(const Vecteur2D & point)
 {
-    // 1. Rechercher le triangle contenant le point
-    Face<int, int, Vecteur2D>* face = trouverFaceContenant(point);
+    FaceT * face = trouverFaceContenant(point);
+    Erreur::lanceSi(face == NULL, "aucun triangle ne contient le point " + (string) point);
 
-    if (face == NULL) {
-        cout << "Point en dehors de la triangulation." << endl;
-        return false;
-    }
-
-    // 2. Recuperer les trois sommets
-    Sommet<Vecteur2D>* A = face->contour[0].debut();
-    Sommet<Vecteur2D>* B = face->contour[0].fin();
-    Sommet<Vecteur2D>* C = face->contour[1].fin();
-
-    // 3. Recuperer les trois anciennes aretes
-    Arete<int, Vecteur2D>* AB = face->contour[0].arete;
-    Arete<int, Vecteur2D>* BC = face->contour[1].arete;
-    Arete<int, Vecteur2D>* CA = face->contour[2].arete;
-
-    // 4. Verifier que le point est strictement a l'interieur
-    Vecteur2D a = A->info;
-    Vecteur2D b = B->info;
-    Vecteur2D c = C->info;
-
-    double d1 = (b.x-a.x)*(point.y-a.y)
-              - (b.y-a.y)*(point.x-a.x);
-
-    double d2 = (c.x-b.x)*(point.y-b.y)
-              - (c.y-b.y)*(point.x-b.x);
-
-    double d3 = (a.x-c.x)*(point.y-c.y)
-              - (a.y-c.y)*(point.x-c.x);
-
-    const double epsilon = 1e-9;
-
-    bool positif = d1 > epsilon && d2 > epsilon && d3 > epsilon;
-    bool negatif = d1 < -epsilon && d2 < -epsilon && d3 < -epsilon;
-
-    if (!positif && !negatif) {
-        return insererPointSurArete(point);
-    }
-
-    // 5. Supprimer l'ancienne face uniquement
-    if (PElement<Face<int, int, Vecteur2D>>::retire(
-            face, maTriangulation.lFaces))
-    {
-        delete face;
-    }
-    else
-    {
-        return false;
-    }
-
-    // 6. Creer le nouveau sommet
-    Sommet<Vecteur2D>* P = maTriangulation.creeSommet(point);
-
-    // 7. Creer les trois nouvelles aretes
-    Arete<int, Vecteur2D>* AP = maTriangulation.creeArete(0, A, P);
-
-    Arete<int, Vecteur2D>* BP = maTriangulation.creeArete(0, B, P);
-
-    Arete<int, Vecteur2D>* CP = maTriangulation.creeArete(0, C, P);
-
-    // 8. Creer le triangle ABP
-    Arete<int, Vecteur2D>* aretesABP[3] = {AB, BP, AP};
-
-    maTriangulation.creeFace(0, aretesABP);
-
-    // 9. Creer le triangle BCP
-    Arete<int, Vecteur2D>* aretesBCP[3] = {BC, CP, BP};
-
-    maTriangulation.creeFace(0, aretesBCP);
-
-    // 10. Creer le triangle CAP
-    Arete<int, Vecteur2D>* aretesCAP[3] = {CA, AP, CP};
-
-    maTriangulation.creeFace(0, aretesCAP);
-
-    cout << "Point insere avec succes !" << endl;
-
-    return true;
-}
-
-bool Triangulation::estSurArete(const Vecteur2D& P, const Vecteur2D& A, const Vecteur2D& B) const {
-    const double epsilon = 1e-9;
-    double determinant = (B.x - A.x) * (P.y - A.y) - (B.y - A.y) * (P.x - A.x);
-
-    if (std::abs(determinant) > epsilon) {
-        return false;
-    }
-
-    double produit = (P.x - A.x) * (P.x - B.x) + (P.y - A.y) * (P.y - B.y);
-
-    return produit <= epsilon;
-}
-
-bool Triangulation::insererPointSurArete(const Vecteur2D& point) {
-    const double epsilon = 1e-9;
-
-    // 1. Trouver une face contenant le point
-    Face<int, int, Vecteur2D>* face = trouverFaceContenant(point);
-
-    if (face == NULL)
-        return false;
-
-    // 2. Vérifier que le point n'est pas déjà un sommet
+    SommetT * s[3];
+    AreteT * cote[3];
     for (int i = 0; i < 3; i++)
     {
-        Vecteur2D sommet = face->contour[i].debut()->info;
-
-        if (std::abs(point.x - sommet.x) < epsilon &&
-            std::abs(point.y - sommet.y) < epsilon)
-        {
-            cout << "Le point existe deja comme sommet." << endl;
-            return false;
-        }
+        s[i] = face->sommet(i);
+        cote[i] = face->contour[i].arete;
     }
+    maTriangulation.effaceFace(face);
 
-    // 3. Chercher l'arête sur laquelle se trouve le point
-    Arete<int, Vecteur2D>* ancienneArete = NULL;
+    SommetT * p = maTriangulation.creeSommet(point);
+    for (int i = 0; i < 3; i++) creerTriangle(s[i], s[(i + 1) % 3], p);
+    for (AreteT * a : cote) ameliorer(a, p);
+}
 
-    for (int i = 0; i < 3; i++)
+/** 5.3 : ab est le cote oppose a p dans un triangle. On le remplace si les experts sont d'accord, puis on propage */
+void Triangulation::ameliorer(AreteT * ab, SommetT * p)
+{
+    FaceT * f1 = maTriangulation.getFirstFaceParCondition(
+        [=](const FaceT * f) { return f->contient(ab) && f->contient(p); });
+    FaceT * f2 = maTriangulation.getFirstFaceParCondition(
+        [=](const FaceT * f) { return f->contient(ab) && !f->contient(p); });
+
+    if (f2 == NULL) return; // ab est au bord de la boite
+
+    // f1 = (p, a, b) dans le sens direct, et c est le 3eme sommet de f2
+    int i = 0, j = 0;
+    while (f1->sommet(i) != p) i++;
+    while (ab->contient(f2->sommet(j))) j++;
+    SommetT * a = f1->sommet((i + 1) % 3);
+    SommetT * b = f1->sommet((i + 2) % 3);
+    SommetT * c = f2->sommet(j);
+
+    if (!planaire.faitEchanger({p->info, a->info, c->info, b->info})) return;
+
+    maTriangulation.effaceFace(f1);
+    maTriangulation.effaceFace(f2);
+    maTriangulation.effaceAreteIsolee(ab);
+    creerTriangle(p, a, c);
+    creerTriangle(p, c, b);
+
+    ameliorer(maTriangulation.getAreteParSommets(a, c), p);
+    ameliorer(maTriangulation.getAreteParSommets(c, b), p);
+}
+
+/** 4.3.3 : efface les triangles situes hors du contour, puis ce qui ne sert plus (dont les 4 coins de la boite) */
+void Triangulation::nettoyer(const vector<Vecteur2D> & contour)
+{
+    maTriangulation.effaceToutesFacesParCondition([&contour](const FaceT * f)
     {
-        Arete<int, Vecteur2D>* arete = face->contour[i].arete;
+        const Vecteur2D centre = (f->sommet(0)->info + f->sommet(1)->info + f->sommet(2)->info) / 3;
+        return !estDansContour(centre, contour);
+    });
+    maTriangulation.effaceToutesAretesIsolees();
+    maTriangulation.effaceTousSommetsIsoles();
+}
 
-        if (estSurArete(point,arete->debut()->info,arete->fin()->info)) {
-            ancienneArete = arete;
-            break;
-        }
-    }
-
-    if (ancienneArete == NULL) {
-        cout << "Aucune arete trouvee pour ce point." << endl;
-        return false;
-    }
-
-    // 4. Récupérer les deux extrémités de l'ancienne arête
-    Sommet<Vecteur2D>* A = ancienneArete->debut();
-    Sommet<Vecteur2D>* B = ancienneArete->fin();
-
-    // 5. Récupérer les faces adjacentes
-    PElement<Face<int, int, Vecteur2D>>* listeFaces = maTriangulation.facesAdjacentes(ancienneArete);
-
-    Face<int, int, Vecteur2D>* faces[2] = {NULL, NULL};
-
-    Sommet<Vecteur2D>* opposés[2] = {NULL, NULL};
-
-    Arete<int, Vecteur2D>* aretesAX[2] = {NULL, NULL};
-    Arete<int, Vecteur2D>* aretesXB[2] = {NULL, NULL};
-
-    int nombreFaces = 0;
-
-    // 6. Mémoriser les informations de chaque face
-    for (PElement<Face<int, int, Vecteur2D>>* l = listeFaces; l != NULL; l = l->s) {
-        if (nombreFaces >= 2) {
-            PElement<Face<int, int, Vecteur2D>>::efface1(listeFaces);
-            cout << "Plus de deux faces adjacentes : erreur." << endl;
-            return false;
-        }
-
-        Face<int, int, Vecteur2D>* f = l->v;
-
-        Sommet<Vecteur2D>* X = NULL;
-
-        // Chercher le troisième sommet du triangle
+/** le point peut etre a l'interieur ou sur le bord du triangle. NULL si aucun triangle ne convient */
+Face<int, int, Vecteur2D> * Triangulation::trouverFaceContenant(const Vecteur2D & point) const
+{
+    return maTriangulation.getFirstFaceParCondition([&point](const FaceT * f)
+    {
         for (int i = 0; i < 3; i++)
-        {
-            Sommet<Vecteur2D>* s = f->contour[i].debut();
-
-            if (s != A && s != B)
-            {
-                X = s;
-                break;
-            }
-        }
-
-        if (X == NULL)
-        {
-            PElement<Face<int, int, Vecteur2D>>::efface1(listeFaces);
-            cout << "Impossible de trouver le sommet oppose." << endl;
-            return false;
-        }
-
-        Arete<int, Vecteur2D>* AX =
-            maTriangulation.getAreteParSommets(A, X);
-
-        Arete<int, Vecteur2D>* XB =
-            maTriangulation.getAreteParSommets(X, B);
-
-        if (AX == NULL || XB == NULL)
-        {
-            PElement<Face<int, int, Vecteur2D>>::efface1(listeFaces);
-            cout << "Arêtes du triangle introuvables." << endl;
-            return false;
-        }
-
-        faces[nombreFaces] = f;
-        opposés[nombreFaces] = X;
-        aretesAX[nombreFaces] = AX;
-        aretesXB[nombreFaces] = XB;
-
-        nombreFaces++;
-    }
-
-    // 7. Libérer les maillons temporaires
-    PElement<Face<int, int, Vecteur2D>>::efface1(listeFaces);
-
-    if (nombreFaces == 0)
-        return false;
-
-    // 8. Supprimer les anciennes faces
-    for (int i = 0; i < nombreFaces; i++)
-    {
-        if (PElement<Face<int, int, Vecteur2D>>::retire(
-                faces[i], maTriangulation.lFaces))
-        {
-            delete faces[i];
-        }
-        else
-        {
-            cout << "Erreur lors de la suppression d'une face." << endl;
-            return false;
-        }
-    }
-
-    // 9. Supprimer l'ancienne arête devenue isolée
-    maTriangulation.effaceAreteIsolee(ancienneArete);
-
-    // 10. Créer le nouveau sommet
-    Sommet<Vecteur2D>* P = maTriangulation.creeSommet(point);
-
-    // 11. Créer les deux nouvelles portions de l'ancienne arête
-    Arete<int, Vecteur2D>* AP =
-        maTriangulation.creeArete(0, A, P);
-
-    Arete<int, Vecteur2D>* PB =
-        maTriangulation.creeArete(0, P, B);
-
-    // 12. Reconstruire les triangles
-    for (int i = 0; i < nombreFaces; i++)
-    {
-        Sommet<Vecteur2D>* X = opposés[i];
-
-        Arete<int, Vecteur2D>* XP =
-            maTriangulation.creeArete(0, X, P);
-
-        // Triangle AXP
-        Arete<int, Vecteur2D>* aretesAXP[3] =
-        {
-            aretesAX[i],
-            XP,
-            AP
-        };
-
-        maTriangulation.creeFace(0, aretesAXP);
-
-        // Triangle XPB
-        Arete<int, Vecteur2D>* aretesXPB[3] =
-        {
-            aretesXB[i],
-            PB,
-            XP
-        };
-
-        maTriangulation.creeFace(0, aretesXPB);
-    }
-
-    cout << "Point insere sur une arete avec succes !" << endl;
-
-    return true;
+            if (aire2(f->sommet(i)->info, f->sommet((i + 1) % 3)->info, point) < -1e-12) return false;
+        return true;
+    });
 }
 
-bool Triangulation::insererPoints(Vecteur2D* points, int nbPoints) {
-    if (points == NULL || nbPoints <= 0) {
-        cout << "Y'a pas de points" << endl;
-        return false;
-    }
+/** HYPOTHESE : (a,b,c) est dans le sens direct */
+void Triangulation::creerTriangle(SommetT * a, SommetT * b, SommetT * c)
+{
+    AreteT * bord[3] = {getOuCreeArete(a, b), getOuCreeArete(b, c), getOuCreeArete(c, a)};
+    maTriangulation.creeFace(0, bord);
+}
 
-    const double epsilon = 1e-9;
-
-    int nombreInseres = 0;
-    int nombreDejaPresents = 0;
-
-    for (int i = 0; i < nbPoints; i++) {
-        // Vérifier si le point existe déjà comme sommet
-        bool dejaPresent = false;
-
-        for (PElement<Sommet<Vecteur2D>>* l = maTriangulation.lSommets; l != NULL; l = l->s) {
-            Vecteur2D s = l->v->info;
-
-            if (std::abs(points[i].x - s.x) < epsilon &&std::abs(points[i].y - s.y) < epsilon) {
-                dejaPresent = true;
-                break;
-            }
-        }
-
-        // Ne pas insérer deux fois le même sommet
-        if (dejaPresent)
-        {
-            nombreDejaPresents++;
-            continue;
-        }
-
-        // Insérer le point
-        if (!insererPoint(points[i])) {
-            cout << "Erreur lors de l'insertion du point " << i << " : " << points[i] << endl;
-            cout << "Points inseres avant erreur : " << nombreInseres << endl;
-            return false;
-        }
-        nombreInseres++;
-    }
-
-    cout << "\n===== BILAN INSERTION =====" << endl;
-    cout << "Points inseres : " << nombreInseres << endl;
-    cout << "Points deja presents : " << nombreDejaPresents << endl;
-
-    afficherStatistiques();
-
-    return true;
+Arete<int, Vecteur2D> * Triangulation::getOuCreeArete(SommetT * a, SommetT * b)
+{
+    AreteT * arete = maTriangulation.getAreteParSommets(a, b);
+    return arete != NULL ? arete : maTriangulation.creeArete(0, a, b);
 }

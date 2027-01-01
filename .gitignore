@@ -14,3 +14,16 @@ out/
 .vscode/
 *.iml
 .DS_Store
+
+# exécutables sous Linux
+/demoAffichage
+/galerie
+/lanceExperiences
+/testGraphe
+/testTriangulation
+
+# résultats des expériences
+/resultats.csv
+/tableau.csv
+/temps.png
+/rapport.png

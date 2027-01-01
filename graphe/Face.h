@@ -36,37 +36,24 @@ le sens de this est défini par le tableau arêtes
 
 Les arêtes sont modifiées (champ occ mis à jour)
 */
- Face(int clef, const R& info, Arete<S,T>* aretes[3])
-     : GElement<R>(clef, info)
- {
-  bool utilise[3] = {false, false, false};
+Face(const int clef, const R & info, Arete<S,T> * aretes[3]) : GElement<R>(clef, info)
+{
+    // l'arc i finit sur le sommet commun aux arêtes i et i+1
+    for (int i = 0; i < 3; i++)
+        contour[i] = Arc<S,T>(aretes[i], aretes[(i + 1) % 3]->contient(aretes[i]->fin()));
+}
 
-  contour[0] = Arc<S,T>(aretes[0], true);
-  utilise[0] = true;
+/** le sommet numéro i de la face, i = 0, 1 ou 2 */
+Sommet<T> * sommet(const int i) const { return contour[i].debut(); }
 
-  Sommet<T>* sommet = contour[0].fin();
+/** vérifie si arete est un des côtés de la face */
+bool contient(const Arete<S,T> * arete) const
+{
+    return arete == contour[0].arete || arete == contour[1].arete || arete == contour[2].arete;
+}
 
-  for (int i = 1; i < 3; i++)
-  {
-   int k = -1;
-
-   for (int j = 0; j < 3; j++)
-   {
-    if (!utilise[j] && aretes[j]->contient(sommet))
-    {
-     k = j;
-     break;
-    }
-   }
-
-   bool orientation = (aretes[k]->debut() == sommet);
-
-   contour[i] = Arc<S,T>(aretes[k], orientation);
-
-   utilise[k] = true;
-   sommet = contour[i].fin();
-  }
- }
+/** vérifie si s est un des sommets de la face */
+bool contient(const Sommet<T> * s) const { return s == sommet(0) || s == sommet(1) || s == sommet(2); }
 
 virtual operator string () const;
 
@@ -100,9 +87,8 @@ ostringstream s;
 
 s << "face = \n";
 s << this->GElement<R>::operator string() << "\n";
-s << "nombre d'arcs = ";
-//s << tailleCirculaire(this->contour) << "\n";
-//s << toStringCirculaire(this->contour,"","\n","");
+s << "nombre d'arcs = 3";
+for (const Arc<S,T> & arc : contour) s << "\n" << arc;
 
 return s.str();
 }

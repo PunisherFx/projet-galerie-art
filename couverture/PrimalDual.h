@@ -2,60 +2,36 @@
 #define PRIMALDUAL_H
 
 #include <AlgoCouverture.h>
-#include <vector>
-#include <unordered_map>
 #include <algorithm>
+#include <map>
 
+/**
+ * Pour chaque arete non couverte, on augmente son y jusqu'a ce qu'un de ses sommets soit sature
+ * (somme des y de ses aretes = 1). Les sommets satures forment la couverture.
+ * */
 template <class S, class T>
 class PrimalDual : public AlgoCouverture<S,T>
 {
-public:
-
-    std::vector<Sommet<T> *> calcule(
-        const Graphe<S,T>& graphe) const override
+protected:
+    vector<Sommet<T> *> resout(const Graphe<S,T> & graphe, Mesures & mesures) const override
     {
-        std::vector<Sommet<T> *> couverture;
+        vector<Sommet<T> *> couverture;
 
-        // Budget restant de chaque sommet.
-        std::unordered_map<Sommet<T> *, double> budget;
+        map<Sommet<T> *, double> reste; // reste = 1 - somme des y des aretes du sommet
+        for (auto * s : graphe.sommets()) reste[s] = 1;
 
-        // Initialisation des couts unitaires.
-        for (auto * sommet : graphe.sommets())
-            budget[sommet] = 1.0;
-
-        constexpr double EPS = 1e-9;
-
-        // Parcours des aretes du graphe.
-        for (auto * arete : graphe.aretes())
+        for (auto * a : graphe.aretes())
         {
-            auto * u = arete->debut();
-            auto * v = arete->fin();
+            const double y = min(reste[a->debut()], reste[a->fin()]);
+            if (y == 0) continue; // un des 2 sommets est sature : l'arete est deja couverte
 
-            // Ignorer les aretes deja couvertes.
-            if (budget.at(u) <= EPS || budget.at(v) <= EPS)
-                continue;
-
-            // Augmentation de la variable duale
-            // associee a cette arete.
-            double delta = std::min(
-                budget.at(u),
-                budget.at(v)
-            );
-
-            // Mise a jour des budgets.
-            budget.at(u) -= delta;
-
-            if (u != v)
-                budget.at(v) -= delta;
-
-            // Selection des sommets satures.
-            if (budget.at(u) <= EPS)
-                couverture.push_back(u);
-
-            if (u != v && budget.at(v) <= EPS)
-                couverture.push_back(v);
+            mesures.borneInferieure += y; // la somme des y est une borne inferieure de l'optimum
+            for (auto * s : a->extremites)
+            {
+                reste[s] -= y;
+                if (reste[s] == 0) couverture.push_back(s);
+            }
         }
-
         return couverture;
     }
 };

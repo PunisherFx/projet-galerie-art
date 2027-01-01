@@ -3,124 +3,81 @@
 
 #include <AlgoCouverture.h>
 #include <GloutonDegreMax.h>
+#include <map>
+#include <set>
 
-#include <vector>
-#include <unordered_set>
-
+/**
+ * Optimum exact, par separation et evaluation (branch and bound). Seulement pour les petits graphes.
+ *
+ * On choisit un sommet v de degre maximum : soit on prend v, soit on prend tous ses voisins.
+ * On abandonne quand on ne peut plus faire mieux que la meilleure couverture connue.
+ * */
 template <class S, class T>
 class OptimumExact : public AlgoCouverture<S,T>
 {
+    typedef map<int, set<int>> Voisins; // clef d'un sommet restant -> clefs de ses voisins restants
+
+protected:
+    vector<Sommet<T> *> resout(const Graphe<S,T> & graphe, Mesures & mesures) const override
+    {
+        Voisins voisins;
+        for (auto * a : graphe.aretes())
+        {
+            voisins[a->debut()->clef].insert(a->fin()->clef);
+            voisins[a->fin()->clef].insert(a->debut()->clef);
+        }
+
+        set<int> meilleure; // on part de la couverture du glouton
+        for (auto * s : GloutonDegreMax<S,T>().calcule(graphe)) meilleure.insert(s->clef);
+
+        explore(voisins, {}, meilleure);
+
+        vector<Sommet<T> *> couverture;
+        for (int clef : meilleure) couverture.push_back(graphe.getSommetParClef(clef));
+        mesures.borneInferieure = couverture.size();
+        return couverture;
+    }
+
 private:
-
-    using ListeSommets = std::vector<Sommet<T> *>;
-    using ListeAretes = std::vector<Arete<S,T> *>;
-
-    // Calcul d'une borne inferieure
-    // a partir d'un couplage maximal.
-    static std::size_t borneInferieure(
-        const ListeAretes& aretes)
+    /** ajoute les sommets de nouveaux a la couverture choisis, les retire du graphe, puis continue la recherche */
+    static void prend(const set<int> & nouveaux, Voisins voisins, set<int> choisis, set<int> & meilleure)
     {
-        std::unordered_set<Sommet<T> *> utilises;
-
-        std::size_t borne = 0;
-
-        for (auto * arete : aretes)
+        for (int v : nouveaux)
         {
-            auto * u = arete->debut();
-            auto * v = arete->fin();
+            choisis.insert(v);
+            for (int u : voisins[v]) voisins[u].erase(v);
+            voisins.erase(v);
+        }
+        explore(voisins, choisis, meilleure);
+    }
 
-            if (!utilises.count(u) &&
-                !utilises.count(v))
+    static void explore(const Voisins & voisins, const set<int> & choisis, set<int> & meilleure)
+    {
+        int v = 0;               // un sommet de degre maximum
+        size_t degre = 0;
+        size_t sommeDegres = 0;  // 2 fois le nombre d'aretes restantes
+        for (const auto & element : voisins)
+        {
+            sommeDegres += element.second.size();
+            if (element.second.size() > degre)
             {
-                utilises.insert(u);
-                utilises.insert(v);
-
-                ++borne;
+                v = element.first;
+                degre = element.second.size();
             }
         }
 
-        return borne;
-    }
-
-    // Recherche recursive de la couverture minimale.
-    static void rechercher(
-        const ListeAretes& aretes,
-        ListeSommets& courante,
-        ListeSommets& meilleure)
-    {
-        // Toutes les aretes sont couvertes.
-        if (aretes.empty())
+        if (degre == 0) // plus aucune arete a couvrir
         {
-            if (courante.size() < meilleure.size())
-                meilleure = courante;
-
+            if (choisis.size() < meilleure.size()) meilleure = choisis;
             return;
         }
 
-        // Elagage des branches non prometteuses.
-        if (courante.size() +
-            borneInferieure(aretes) >= meilleure.size())
-        {
-            return;
-        }
+        // un sommet couvre au plus degre aretes : il en faut encore au moins aretes / degre (arrondi au dessus)
+        const size_t encore = (sommeDegres / 2 + degre - 1) / degre;
+        if (choisis.size() + encore >= meilleure.size()) return;
 
-        // Selection d'une arete non couverte.
-        auto * arete = aretes.front();
-
-        auto * u = arete->debut();
-        auto * v = arete->fin();
-
-        // Exploration d'une branche.
-        auto explorer = [&](Sommet<T> * sommet)
-        {
-            courante.push_back(sommet);
-
-            ListeAretes restantes;
-            restantes.reserve(aretes.size());
-
-            // Conserver uniquement les aretes
-            // qui ne sont pas couvertes par ce sommet.
-            for (auto * a : aretes)
-            {
-                if (a->debut() != sommet &&
-                    a->fin() != sommet)
-                {
-                    restantes.push_back(a);
-                }
-            }
-
-            rechercher(restantes, courante, meilleure);
-
-            // Retour en arriere.
-            courante.pop_back();
-        };
-
-        // Premiere branche : choisir u.
-        explorer(u);
-
-        // Deuxieme branche : choisir v.
-        if (u != v)
-            explorer(v);
-    }
-
-public:
-
-    ListeSommets calcule(
-        const Graphe<S,T>& graphe) const override
-    {
-        // Premiere solution obtenue par un glouton.
-        GloutonDegreMax<S,T> glouton;
-
-        ListeSommets meilleure = glouton.calcule(graphe);
-
-        ListeSommets courante;
-
-        const auto aretes = graphe.aretes();
-
-        // Recherche de la solution optimale.
-        rechercher(aretes, courante, meilleure);
-
-        return meilleure;
+        prend({v}, voisins, choisis, meilleure);
+        prend(voisins.at(v), voisins, choisis, meilleure);
     }
 };
 
