@@ -4,11 +4,10 @@
 
 #ifndef GALERIE_CONTOUR_H
 #define GALERIE_CONTOUR_H
+#include "../outils/Vecteur2D.h"
 
-#include <vector>
-#include <Vecteur2D.h>
 
-/** verifie si p est a l'interieur du contour, ou sur son bord */
-bool estDansContour(const Vecteur2D & p, const vector<Vecteur2D> & contour);
+bool estDansContour(Vecteur2D & vecteur, Vecteur2D* contour, int nbContour);
+
 
 #endif //GALERIE_CONTOUR_H

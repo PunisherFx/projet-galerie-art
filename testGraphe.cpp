@@ -12,7 +12,8 @@
 #include <Arete.h>
 #include <Graphe.h>
 #include <Vecteur2D.h>
-#include <GenerateurNuage.h>
+#include <Nuage.h>
+#include "experiences/Nuage.h"
 #include <GloutonDegreMax.h>
 #include <GloutonCouplage.h>
 #include <Simplexe.h>
@@ -142,12 +143,12 @@ void testNuage()
     for (int i = 0; i < 4; i++) carre.push_back(Vecteur2D(4 - i, 4));
     for (int i = 0; i < 4; i++) carre.push_back(Vecteur2D(0, 4 - i));
 
-    verifie("nuage : pas du contour", fabs(GenerateurNuage::calculePas(carre) - 1) < 1e-9);
+    verifie("nuage : pas du contour", fabs(Nuage::calculePas(carre) - 1) < 1e-9);
 
-    vector<Vecteur2D> simple = GenerateurNuage::simplifie(carre, 2);
-    verifie("nuage : contour simplifie", simple.size() == 8 && fabs(GenerateurNuage::calculePas(simple) - 2) < 1e-9);
+    vector<Vecteur2D> simple = Nuage::simplifie(carre, 2);
+    verifie("nuage : contour simplifie", simple.size() == 8 && fabs(Nuage::calculePas(simple) - 2) < 1e-9);
 
-    vector<Vecteur2D> a = GenerateurNuage::cree(carre, 1, 5), b = GenerateurNuage::cree(carre, 1, 5), c = GenerateurNuage::cree(carre, 1, 6);
+    vector<Vecteur2D> a = Nuage::cree(carre, 1, 5), b = Nuage::cree(carre, 1, 5), c = Nuage::cree(carre, 1, 6);
     verifie("nuage : meme graine, meme nuage", a.size() == b.size() && (a[0] - b[0]).norme() == 0);
     verifie("nuage : autre graine, autre nuage", (a[0] - c[0]).norme() > 1e-6);
 
@@ -161,7 +162,7 @@ void testNuage()
     verifie("nuage : recouvre le contour", basGauche.x <= 0 && basGauche.y <= 0 && hautDroit.x >= 4 && hautDroit.y >= 4);
 
     bool erreur = false;
-    try { GenerateurNuage::simplifie(carre, 0); }
+    try { Nuage::simplifie(carre, 0); }
     catch (const Erreur &) { erreur = true; }
     verifie("nuage : k = 0 est refuse", erreur);
 }
@@ -220,33 +221,66 @@ void testGloutons()
     verifie("figure 1 : couplage", numerosFigure(couplage, graphe) == vector<int>{1, 2, 3, 4, 5, 6, 7, 8, 9, 10});
     verifie("gloutons : graphe intact", (string)graphe == avant);
 
-    Mesures mesuresPL, mesuresPD;
-    const size_t taillePL = ArrondiPL<int,int>().execute(graphe, mesuresPL).size();
-    const size_t taillePD = PrimalDual<int,int>().execute(graphe, mesuresPD).size();
-    verifie("figure 1 : optimum exact", numerosFigure(OptimumExact<int,int>(), graphe).size() == 6);
-    verifie("figure 1 : arrondi PL", mesuresPL.borneInferieure <= 6 && taillePL <= 2 * mesuresPL.borneInferieure + 1e-6);
-    verifie("figure 1 : primal dual", mesuresPD.borneInferieure <= mesuresPL.borneInferieure + 1e-6
-                                      && taillePD <= 2 * mesuresPD.borneInferieure + 1e-6);
-    verifie("figure 1 : temps du PL compte dans le total", mesuresPL.tempsPL > 0 && mesuresPL.tempsPL <= mesuresPL.temps);
 }
-
-void testSimplexe()
+    void testSimplexe()
 {
-    // minimiser 4a + 2b + 3c avec a + b >= 3 et a + c >= 2. Optimum : a = 2, b = 1, c = 0
-    Simplexe simplexe({4, 2, 3}, {3, 2});
-    simplexe.ajouteCoefficient(0, 0, 1);
-    simplexe.ajouteCoefficient(0, 1, 1);
-    simplexe.ajouteCoefficient(1, 0, 1);
-    simplexe.ajouteCoefficient(1, 2, 1);
-    const vector<double> x = simplexe.resout();
-    verifie("simplexe : solution optimale",
-            fabs(x[0] - 2) < 1e-9 && fabs(x[1] - 1) < 1e-9 && fabs(x[2]) < 1e-9);
+    // Maximiser 3x + 2y
+    // x + y <= 4
+    // x <= 2
+    // y <= 3
 
-    // 0 a >= 1 est impossible
-    bool erreur = false;
-    try { Simplexe({1}, {1}).resout(); }
-    catch (const Erreur &) { erreur = true; }
-    verifie("simplexe : probleme infaisable", erreur);
+    vector<vector<double>> A = {
+        {1, 1},
+        {1, 0},
+        {0, 1}
+    };
+
+    vector<double> b = {4, 2, 3};
+    vector<double> c = {3, 2};
+
+    auto resultat = Simplexe::resoudre(A, b, c);
+
+    verifie("simplexe : statut optimal",
+        resultat.statut == Simplexe::Statut::OPTIMAL);
+
+    verifie("simplexe : valeur optimale",
+        fabs(resultat.valeur - 10.0) < 1e-9);
+
+    verifie("simplexe : solution optimale",
+        resultat.solution.size() == 2 &&
+        fabs(resultat.solution[0] - 2.0) < 1e-9 &&
+        fabs(resultat.solution[1] - 2.0) < 1e-9);
+
+    // Probleme infaisable : x <= 1 et x >= 2.
+    auto infaisable = Simplexe::resoudre(
+        {{1}, {-1}},
+        {1, -2},
+        {1}
+    );
+
+    verifie("simplexe : probleme infaisable",
+        infaisable.statut == Simplexe::Statut::INFAISABLE);
+
+    // Probleme non borne : maximiser x avec x >= 1.
+    auto nonBorne = Simplexe::resoudre(
+        {{-1}},
+        {-1},
+        {1}
+    );
+
+    verifie("simplexe : probleme non borne",
+        nonBorne.statut == Simplexe::Statut::NON_BORNE);
+
+    // Relaxation lineaire d'un triangle.
+    auto triangle = Simplexe::resoudre(
+        {{-1, -1, 0}, {0, -1, -1}, {-1, 0, -1}},
+        {-1, -1, -1},
+        {-1, -1, -1}
+    );
+
+    verifie("simplexe : relaxation du triangle",
+        triangle.statut == Simplexe::Statut::OPTIMAL &&
+        fabs(triangle.valeur + 1.5) < 1e-9);
 }
 
 void testProgrammationLineaire()

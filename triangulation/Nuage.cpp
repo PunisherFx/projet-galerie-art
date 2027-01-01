@@ -4,55 +4,102 @@
 
 #include "Nuage.h"
 #include "Contour.h"
-#include <Lecture.h>
 
-vector<Vecteur2D> lireNuage(const string & nomFichier)
-{
-    return lisListe<Vecteur2D>(nomFichier);
+#include <fstream>
+#include <iostream>
+
+Vecteur2D* lireNuage(const string& nomFichier, int& nbPoints) {
+
+    ifstream fichier(nomFichier);
+
+    if (!fichier) {
+        cerr << "Erreur ouverture fichier" << endl;
+        return nullptr;
+    }
+
+    fichier >> nbPoints;
+
+    Vecteur2D* points = new Vecteur2D[nbPoints];
+
+    for (int i = 0; i < nbPoints; i++) {
+        fichier >> points[i];
+    }
+
+    fichier.close();
+    return points;
 }
 
-vector<Vecteur2D> pointsDansContour(const vector<Vecteur2D> & points, const vector<Vecteur2D> & contour)
-{
-    vector<Vecteur2D> resultat;
-    for (const Vecteur2D & p : points)
-        if (estDansContour(p, contour)) resultat.push_back(p);
-    return resultat;
+Vecteur2D* pointsDansContour(Vecteur2D * points, int nbPoints, Vecteur2D* contour,int nbContour, int & nbPointsDansContour ) {
+    nbPointsDansContour = 0;
+    int j = 0;
+
+    for (int i = 0; i < nbPoints; i++) {
+        if (estDansContour(points[i], contour, nbContour)) {
+            nbPointsDansContour++;
+        }
+    }
+
+    Vecteur2D* pointsDansContour = new Vecteur2D[nbPointsDansContour];
+
+    for (int i = 0; i < nbPoints; i++) {
+        if (estDansContour(points[i], contour, nbContour)) {
+            pointsDansContour[j] = points[i];
+            j++;
+        }
+    }
+    return pointsDansContour;
 }
 
-static bool memePoint(const Vecteur2D & p1, const Vecteur2D & p2)
-{
-    return (p1 - p2).norme() < 1e-6;
+bool memePoint(const Vecteur2D& p1, const Vecteur2D& p2) {
+    const double epsilon = 1e-9;
+
+    return abs(p1.x - p2.x) < epsilon &&
+           abs(p1.y - p2.y) < epsilon;
 }
 
-/** ajoute p a la liste s'il n'y est pas deja */
-static void ajoutePoint(const Vecteur2D & p, vector<Vecteur2D> & liste)
-{
-    for (const Vecteur2D & q : liste)
-        if (memePoint(p, q)) return;
-    liste.push_back(p);
-}
+Vecteur2D* construireN2(Vecteur2D* pointsDansContours, int nbPointsDansContour, Vecteur2D* contour,int nbContour,int& nbPointsN2) {
+    Vecteur2D* N2 = new Vecteur2D[nbPointsDansContour + nbContour];
+    nbPointsN2 = 0;
 
-vector<Vecteur2D> construireN2(const vector<Vecteur2D> & pointsDansContours, const vector<Vecteur2D> & contour)
-{
-    vector<Vecteur2D> N2;
-    for (const Vecteur2D & p : contour) ajoutePoint(p, N2);
-    for (const Vecteur2D & p : pointsDansContours) ajoutePoint(p, N2);
+    for (int i = 0; i < nbContour; i++) {
+        N2[nbPointsN2] = contour[i];
+        nbPointsN2++;
+    }
+
+    for (int i = 0; i < nbPointsDansContour; i++) {
+        bool dejaDedans = false;
+
+        for (int j = 0; j < nbPointsN2; j++) {
+            if (memePoint(pointsDansContours[i],N2[j])) {
+                dejaDedans = true;
+                break;
+            }
+        }
+        if (!dejaDedans) {
+            N2[nbPointsN2] = pointsDansContours[i];
+            nbPointsN2++;
+        }
+    }
     return N2;
+
 }
 
-void minMax(const vector<Vecteur2D> & points, Vecteur2D & basGauche, Vecteur2D & hautDroit)
-{
-    Erreur::lanceSi(points.empty(), "il n'y a aucun point");
-
-    basGauche = hautDroit = points[0];
-    for (const Vecteur2D & p : points) Vecteur2D::englobant(p, basGauche, hautDroit);
+void minMax (Vecteur2D* points, int nbPoints, double & xmin, double & xmax, double & ymin, double & ymax) {
+    xmin = points[0].x;
+    xmax = points[0].x;
+    ymin = points[0].y;
+    ymax = points[0].y;
+    for (int i = 1; i < nbPoints; i++) {
+        if (points[i].x < xmin) xmin = points[i].x;
+        if (points[i].x > xmax) xmax = points[i].x;
+        if (points[i].y < ymin) ymin = points[i].y;
+        if (points[i].y > ymax) ymax = points[i].y;
+    }
 }
 
-vector<Vecteur2D> initialiserBoite(const vector<Vecteur2D> & points)
-{
-    Vecteur2D a, c;
-    minMax(points, a, c);
-    a = a - Vecteur2D(1, 1);
-    c = c + Vecteur2D(1, 1);
-    return {a, Vecteur2D(c.x, a.y), c, Vecteur2D(a.x, c.y)};
+void initialiserBoite(double xmin, double xmax, double ymin, double ymax, Vecteur2D* sommets) {
+    sommets[0] = Vecteur2D(xmin,ymin);
+    sommets[1] = Vecteur2D(xmax,ymin);
+    sommets[2] = Vecteur2D(xmax,ymax);
+    sommets[3] = Vecteur2D(xmin,ymax);
 }

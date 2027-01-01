@@ -123,7 +123,7 @@ PElement< Face<R,S,T> > *  facesAdjacentes(const Face<R,S,T> * face) const;
  * renvoie NULL en cas d'échec
  *
  * */
-inline Face<R,S,T>  * getFaceParClef(const int clef) const;
+inline Face<R,S,T>  * getFaceParClef(const int clef);
 
 
 
@@ -145,9 +145,9 @@ inline Face<R,S,T>  * getFaceParClef(const int clef) const;
  *
  * */
 template <class CONDITION>
-PElement<Face<R,S,T>> * getToutesFacesParCondition( const CONDITION & condition) const
+PElement<Face<R,S,T>> * getToutesFacesParCondition( const CONDITION & condition)
 {
-return PElement<Face<R,S,T>>::filtre(lFaces, condition);
+/* à écrire */
 }
 
 //-----------------------------------------------------------------------------------------------------
@@ -158,9 +158,9 @@ return PElement<Face<R,S,T>>::filtre(lFaces, condition);
  * retourne NULL si f n'existe pas
  * */
 template <class CONDITION>
-Face<R,S,T> * getFirstFaceParCondition( const CONDITION & condition) const
+Face<R,S,T> * getFirstFaceParCondition( const CONDITION & condition)
 {
-return PElement<Face<R,S,T>>::cherche(lFaces, condition);
+/* à écrire */
 }
 
 
@@ -255,7 +255,8 @@ BRep<R,S,T>::BRep():Graphe<S,T>(),lFaces(NULL){}
 template <class R, class S, class T>
 void BRep<R,S,T>::effaceFace( Face<R,S,T> * & face)
 {
-effaceIsole(face, lFaces);
+/* à écrire */
+
 }
 
 
@@ -268,8 +269,7 @@ effaceIsole(face, lFaces);
 template <class R, class S, class T>
 void BRep<R,S,T> :: effaceAreteCascade( Arete<S,T> * & arete)
 {
-effaceToutesFacesParCondition([=](const Face<R,S,T> * f) { return f->contient(arete); });
-this->effaceAreteIsolee(arete);
+/* à écrire */
 }
 
 /**
@@ -283,9 +283,7 @@ this->effaceAreteIsolee(arete);
 template <class R, class S, class T>
 void BRep<R,S,T> :: effaceSommetCascade( Sommet<T> * & sommet)
 {
-effaceToutesFacesParCondition([=](const Face<R,S,T> * f) { return f->contient(sommet); });
-PElement<Arete<S,T>>::efface3([=](const Arete<S,T> * a) { return a->contient(sommet); }, this->lAretes);
-this->effaceSommetIsole(sommet);
+/* à écrire */
 }
 
 
@@ -297,24 +295,36 @@ int BRep<R,S,T>::nombreFaces() const {return PElement<Face<R,S,T> >::taille(lFac
 template <class R, class S, class T>
 PElement< Face<R,S,T> > *  BRep<R,S,T>::facesAdjacentes(const Arete<S,T> * arete) const
 {
-return getToutesFacesParCondition([=](const Face<R,S,T> * f) { return f->contient(arete); });
+/* à écrire */
+ PElement<Face<R,S,T>>* resultat = NULL;
+
+ for (PElement<Face<R,S,T>>* l = lFaces; l != NULL; l = l->s)
+ {
+  Face<R,S,T>* face = l->v;
+
+  for (int i = 0; i < 3; i++)
+  {
+   if (face->contour[i].arete == arete)
+   {
+    resultat = new PElement<Face<R,S,T>>(face, resultat);
+    break;
+   }
+  }
+ }
+
+ return resultat;
 }
 
 template <class R, class S, class T>
 PElement< Face<R,S,T> > *  BRep<R,S,T>::facesAdjacentes(const Sommet<T> * sommet) const
 {
-return getToutesFacesParCondition([=](const Face<R,S,T> * f) { return f->contient(sommet); });
+/* à écrire */
 }
 
 template <class R, class S, class T>
 PElement< Face<R,S,T> > *  BRep<R,S,T>::facesAdjacentes(const Face<R,S,T> * face) const
 {
-// 2 faces sont adjacentes si elles ont une arête en commun
-return getToutesFacesParCondition([=](const Face<R,S,T> * f)
-    {
-    return f != face && (f->contient(face->contour[0].arete) || f->contient(face->contour[1].arete)
-                                                             || f->contient(face->contour[2].arete));
-    });
+/* à écrire */
 }
 
 /**
@@ -325,9 +335,11 @@ return getToutesFacesParCondition([=](const Face<R,S,T> * f)
  * */
 
 template <class R, class S, class T>
-inline Face<R,S,T>  * BRep<R,S,T> :: getFaceParClef(const int clef) const
+inline Face<R,S,T>  * BRep<R,S,T> :: getFaceParClef(const int clef)
 {
-return getParClef(lFaces, clef);
+/*
+ * à écrire
+ * */
 }
 
 //------------------------------------------------------------------------------

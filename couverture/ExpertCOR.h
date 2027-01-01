@@ -5,22 +5,21 @@
 #include <Graphe.h>
 #include <unordered_set>
 
-/** Design pattern chaine de responsabilite : chaque expert controle une chose, puis passe au suivant */
 template <class S, class T>
 class ExpertCOR
 {
     const ExpertCOR * suivant;
 
-    virtual void controle(const Graphe<S,T> & graphe, const unordered_set<Sommet<T> *> & choisis,
+    virtual void controle(const Graphe<S,T> & graphe, const std::unordered_set<Sommet<T> *> & choisis,
                           size_t taille) const = 0;
 
 public:
     explicit ExpertCOR(const ExpertCOR * suivant = nullptr) : suivant(suivant) {}
     virtual ~ExpertCOR() = default;
 
-    void verifie(const Graphe<S,T> & graphe, const vector<Sommet<T> *> & couverture) const
+    void verifie(const Graphe<S,T> & graphe, const std::vector<Sommet<T> *> & couverture) const
     {
-        unordered_set<Sommet<T> *> choisis(couverture.begin(), couverture.end());
+        std::unordered_set<Sommet<T> *> choisis(couverture.begin(), couverture.end());
         // La premiere erreur arrete la chaine.
         for (auto * expert = this; expert; expert = expert->suivant)
             expert->controle(graphe, choisis, couverture.size());
@@ -34,7 +33,7 @@ public:
     using ExpertCOR<S,T>::ExpertCOR;
 
 private:
-    void controle(const Graphe<S,T> &, const unordered_set<Sommet<T> *> & choisis,
+    void controle(const Graphe<S,T> &, const std::unordered_set<Sommet<T> *> & choisis,
                   size_t taille) const override
     {
         Erreur::lanceSi(choisis.size() != taille, "sommet en double dans la couverture");
@@ -48,7 +47,7 @@ public:
     using ExpertCOR<S,T>::ExpertCOR;
 
 private:
-    void controle(const Graphe<S,T> & graphe, const unordered_set<Sommet<T> *> & choisis,
+    void controle(const Graphe<S,T> & graphe, const std::unordered_set<Sommet<T> *> & choisis,
                   size_t) const override
     {
         size_t presents = 0;
@@ -64,7 +63,7 @@ public:
     using ExpertCOR<S,T>::ExpertCOR;
 
 private:
-    void controle(const Graphe<S,T> & graphe, const unordered_set<Sommet<T> *> & choisis,
+    void controle(const Graphe<S,T> & graphe, const std::unordered_set<Sommet<T> *> & choisis,
                   size_t) const override
     {
         for (auto * a : graphe.aretes())

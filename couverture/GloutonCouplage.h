@@ -2,28 +2,37 @@
 #define GLOUTONCOUPLAGE_H
 
 #include <AlgoCouverture.h>
-#include <set>
+#include <algorithm>
+#include <unordered_set>
 
-/** Pour chaque arete non couverte, dans l'ordre de creation, on prend ses 2 sommets */
 template <class S, class T>
 class GloutonCouplage : public AlgoCouverture<S,T>
 {
-protected:
-    vector<Sommet<T> *> resout(const Graphe<S,T> & graphe, Mesures &) const override
+public:
+    std::vector<Sommet<T> *> calcule(const Graphe<S,T> & graphe) const override
     {
-        vector<Sommet<T> *> couverture;
-        set<Sommet<T> *> choisis;
+        std::vector<Sommet<T> *> couverture;
+        std::unordered_set<Sommet<T> *> choisis;
 
-        for (auto * a : graphe.aretes())
+        auto libre = [&choisis](const Arete<S,T> * a)
         {
-            if (choisis.count(a->debut()) || choisis.count(a->fin())) continue; // deja couverte
+            return !choisis.count(a->debut()) && !choisis.count(a->fin());
+        };
 
-            for (auto * s : a->extremites)
+        // On reprend la recherche juste apres la derniere arete choisie.
+        auto aretes = graphe.aretes();
+        auto iterateur = aretes.begin();
+        while (iterateur != aretes.end())
+        {
+            for (auto * s : (*iterateur)->extremites)
             {
                 choisis.insert(s);
                 couverture.push_back(s);
             }
+            iterateur = std::find_if(iterateur + 1, aretes.end(), libre);
         }
+        // Une boucle a deux fois le meme sommet.
+        couverture.erase(std::unique(couverture.begin(), couverture.end()), couverture.end());
         return couverture;
     }
 };

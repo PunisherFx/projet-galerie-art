@@ -4,29 +4,33 @@
 
 #include "Contour.h"
 
-/** verifie si p est sur le segment [a,b] */
-static bool estSurSegment(const Vecteur2D & p, const Vecteur2D & a, const Vecteur2D & b)
-{
-    return Vecteur2D::det(b - a, p - a) == 0 && (a - p) * (b - p) <= 0;
-}
+bool estDansContour(Vecteur2D & p, Vecteur2D* contour, int nbContour) {
+    bool appartient = false;
 
-/**
- * On tire une demi-droite horizontale depuis p et on compte les cotes qu'elle traverse :
- * p est a l'interieur si ce nombre est impair
- * */
-bool estDansContour(const Vecteur2D & p, const vector<Vecteur2D> & contour)
-{
-    bool dedans = false;
+    for (int i = 0, j = nbContour - 1; i < nbContour;j = i++) {
+        double xi = contour[i].x;
+        double yi = contour[i].y;
+        double xj = contour[j].x;
+        double yj = contour[j].y;
 
-    for (size_t i = 0; i < contour.size(); i++)
-    {
-        const Vecteur2D & a = contour[i];
-        const Vecteur2D & b = contour[(i + 1) % contour.size()];
 
-        if (estSurSegment(p, a, b)) return true;
+        double det = (p.x - xj) * (yi - yj) - (p.y - yj) * (xi - xj);
 
-        const bool traverse = (a.y > p.y) != (b.y > p.y);
-        if (traverse && p.x < a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y)) dedans = !dedans;
+        if (det == 0.0 && p.x >= (xi < xj ? xi : xj) &&
+            p.y >= (yi < yj ? yi : yj) &&
+            p.x <= (xi > xj ? xi : xj) &&
+            p.y <= (yi > yj ? yi : yj)) {
+            return true;
+            }
+
+        if ((yi > p.y) != (yj > p.y)) {
+
+            double intersectionX = xi + (p.y - yi) * (xj - xi) / (yj - yi);
+
+            if (p.x < intersectionX) {
+                appartient = !appartient;
+            }
+        }
     }
-    return dedans;
+    return appartient;
 }
