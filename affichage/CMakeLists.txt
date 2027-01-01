@@ -6,3 +6,4 @@ endif ()
 
 add_executable(demoAffichage demoAffichage.cpp)
 target_link_libraries(demoAffichage affichage)
+add_subdirectory(affichage)
