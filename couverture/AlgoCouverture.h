@@ -11,6 +11,10 @@ class AlgoCouverture
 public:
     virtual ~AlgoCouverture() = default;
 
+    // Remplis par calcule() : borne inferieure de l'optimum et temps du programme lineaire seul (0 si non utilise)
+    mutable double borne = 0;
+    mutable double tempsPL = 0;
+
     // Les sommets de la couverture appartiennent toujours au graphe.
     virtual std::vector<Sommet<T> *> calcule(const Graphe<S,T> & graphe) const = 0;
 

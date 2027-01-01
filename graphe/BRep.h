@@ -255,8 +255,7 @@ BRep<R,S,T>::BRep():Graphe<S,T>(),lFaces(NULL){}
 template <class R, class S, class T>
 void BRep<R,S,T>::effaceFace( Face<R,S,T> * & face)
 {
-/* à écrire */
-
+effaceIsole(face, lFaces);
 }
 
 

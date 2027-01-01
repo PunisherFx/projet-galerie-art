@@ -6,6 +6,16 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})
 
+# Release par defaut : les temps mesures n'ont de sens qu'avec les optimisations
+if (NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release)
+endif ()
+
+# Windows : les .exe marchent aussi sur un PC ou MinGW n'est pas installe
+if (MINGW)
+    add_link_options(-static)
+endif ()
+
 include_directories(outils graphe triangulation couverture affichage experiences)
 
 add_executable(galerie main.cpp
@@ -13,6 +23,9 @@ add_executable(galerie main.cpp
         graphe/Graphe.h
         graphe/Arc.h
         experiences/Nuage.h
+        triangulation/Nuage.cpp
+        triangulation/Contour.cpp
+        triangulation/Triangulation.cpp
 )
 
 add_executable(testGraphe testGraphe.cpp)
@@ -34,3 +47,14 @@ add_executable(testTriangulation
         triangulation/Triangulation.h
 )
 add_subdirectory(affichage)
+target_link_libraries(galerie PRIVATE affichage)
+
+# compare les algorithmes et ecrit resultats.csv
+add_executable(lanceExperiences
+        lanceExperiences.cpp
+        triangulation/Nuage.cpp
+        triangulation/Contour.cpp
+        triangulation/Triangulation.cpp
+)
+target_link_libraries(lanceExperiences PRIVATE simplexe)
+

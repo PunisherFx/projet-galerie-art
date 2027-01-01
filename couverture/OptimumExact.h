@@ -4,6 +4,7 @@
 #include <AlgoCouverture.h>
 #include <GloutonDegreMax.h>
 
+#include <map>
 #include <vector>
 #include <unordered_set>
 
@@ -57,50 +58,69 @@ private:
             return;
         }
 
+        // Selection d'un sommet de degre maximum : on retient ses voisins.
+        std::map<int, ListeSommets> voisins;
+
+        for (auto * a : aretes)
+        {
+            voisins[a->debut()->clef].push_back(a->fin());
+            voisins[a->fin()->clef].push_back(a->debut());
+        }
+
+        Sommet<T> * u = aretes.front()->debut();
+
+        for (auto * a : aretes)
+            for (auto * s : a->extremites)
+                if (voisins[s->clef].size() > voisins[u->clef].size())
+                    u = s;
+
+        // Un sommet couvre au plus degre aretes : il faut encore
+        // au moins aretes / degre sommets (arrondi au dessus).
+        std::size_t degre = voisins[u->clef].size();
+        std::size_t encore = (aretes.size() + degre - 1) / degre;
+
         // Elagage des branches non prometteuses.
-        if (courante.size() +
-            borneInferieure(aretes) >= meilleure.size())
+        if (courante.size() + encore >= meilleure.size() ||
+            courante.size() + borneInferieure(aretes) >= meilleure.size())
         {
             return;
         }
 
-        // Selection d'une arete non couverte.
-        auto * arete = aretes.front();
-
-        auto * u = arete->debut();
-        auto * v = arete->fin();
-
         // Exploration d'une branche.
-        auto explorer = [&](Sommet<T> * sommet)
+        auto explorer = [&](const ListeSommets& choisis)
         {
-            courante.push_back(sommet);
+            for (auto * sommet : choisis)
+                courante.push_back(sommet);
 
             ListeAretes restantes;
             restantes.reserve(aretes.size());
 
             // Conserver uniquement les aretes
-            // qui ne sont pas couvertes par ce sommet.
+            // qui ne sont pas couvertes par ces sommets.
             for (auto * a : aretes)
             {
-                if (a->debut() != sommet &&
-                    a->fin() != sommet)
-                {
+                bool couverte = false;
+
+                for (auto * sommet : choisis)
+                    if (a->contient(sommet))
+                        couverte = true;
+
+                if (!couverte)
                     restantes.push_back(a);
-                }
             }
 
             rechercher(restantes, courante, meilleure);
 
             // Retour en arriere.
-            courante.pop_back();
+            for (std::size_t i = 0; i < choisis.size(); ++i)
+                courante.pop_back();
         };
 
         // Premiere branche : choisir u.
-        explorer(u);
+        explorer({u});
 
-        // Deuxieme branche : choisir v.
-        if (u != v)
-            explorer(v);
+        // Deuxieme branche : ne pas choisir u, donc choisir tous ses voisins.
+        explorer(voisins[u->clef]);
     }
 
 public:

@@ -4,6 +4,8 @@
 #include <AlgoCouverture.h>
 #include "Simplexe.h"
 
+#include <chrono>
+#include <random>
 #include <vector>
 #include <unordered_map>
 #include <stdexcept>
@@ -32,42 +34,35 @@ public:
         for (std::size_t i = 0; i < n; ++i)
             indices[sommets[i]] = i;
 
-        // Construction du programme lineaire.
-        std::vector<std::vector<double>> A;
-        std::vector<double> b;
+        // Le programme lineaire du sujet : minimiser somme(x) avec xu + xv >= 1 pour chaque arete.
+        // On resout son dual, car y = 0 est une solution de depart evidente :
+        // maximiser somme(y) avec, pour chaque sommet, somme des y de ses aretes <= 1.
+        const std::size_t m = aretes.size();
 
-        // Maximiser -somme(x) revient a minimiser somme(x).
-        std::vector<double> c(n, -1.0);
+        std::vector<std::vector<double>> A(n, std::vector<double>(m, 0.0));
+        std::vector<double> b(n, 1.0);
+        std::vector<double> c(m, 1.0);
 
-        // Contraintes de couverture des aretes.
-        for (auto * arete : aretes)
+        // Si tous les b valent 1, il y a trop d'egalites et le simplexe peut tourner en boucle.
+        // On ajoute donc un tout petit nombre au hasard a chacun (moins de 0.1 au total).
+        // x reste optimal : il vaut 0, 1/2 ou 1, donc 2 valeurs differentes ont au moins 1/2 d'ecart.
+        std::mt19937 hasard(1);
+        for (double & bi : b)
+            bi += 0.1 / n * hasard() / std::mt19937::max();
+
+        for (std::size_t j = 0; j < m; ++j)
         {
-            std::vector<double> ligne(n, 0.0);
-
-            std::size_t i = indices.at(arete->debut());
-            std::size_t j = indices.at(arete->fin());
-
-            // xi + xj >= 1 devient -xi - xj <= -1.
-            ligne[i] = -1.0;
-            ligne[j] = -1.0;
-
-            A.push_back(ligne);
-            b.push_back(-1.0);
-        }
-
-        // Bornes superieures : xi <= 1.
-        for (std::size_t i = 0; i < n; ++i)
-        {
-            std::vector<double> ligne(n, 0.0);
-
-            ligne[i] = 1.0;
-
-            A.push_back(ligne);
-            b.push_back(1.0);
+            A[indices.at(aretes[j]->debut())][j] = 1.0;
+            A[indices.at(aretes[j]->fin())][j] = 1.0;
         }
 
         // Resolution de la relaxation lineaire.
+        const auto debut = std::chrono::steady_clock::now();
         const auto resultat = Simplexe::resoudre(A, b, c);
+        const std::chrono::duration<double> duree = std::chrono::steady_clock::now() - debut;
+
+        this->tempsPL = duree.count();
+        this->borne = 0;
 
         if (resultat.statut != Simplexe::Statut::OPTIMAL)
         {
@@ -81,7 +76,9 @@ public:
 
         for (std::size_t i = 0; i < n; ++i)
         {
-            if (resultat.solution[i] >= 0.5 - EPS)
+            // x est la solution duale du programme qu'on a resolu, et somme(x) est la borne.
+            this->borne += resultat.duale[i];
+            if (resultat.duale[i] >= 0.5 - EPS)
                 couverture.push_back(sommets[i]);
         }
 

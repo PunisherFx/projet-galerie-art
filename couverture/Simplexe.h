@@ -19,6 +19,7 @@ public:
         Statut statut;
         double valeur;
         std::vector<double> solution;
+        std::vector<double> duale; // solution du programme dual, une valeur par contrainte
     };
 
     static Resultat resoudre(

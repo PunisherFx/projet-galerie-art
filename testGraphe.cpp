@@ -246,6 +246,13 @@ void testGloutons()
     verifie("simplexe : valeur optimale",
         fabs(resultat.valeur - 10.0) < 1e-9);
 
+    // Dual : minimiser 4a + 2b + 3c avec a + b >= 3 et a + c >= 2. Optimum : a = 2, b = 1, c = 0.
+    verifie("simplexe : solution duale",
+        resultat.duale.size() == 3 &&
+        fabs(resultat.duale[0] - 2.0) < 1e-9 &&
+        fabs(resultat.duale[1] - 1.0) < 1e-9 &&
+        fabs(resultat.duale[2]) < 1e-9);
+
     verifie("simplexe : solution optimale",
         resultat.solution.size() == 2 &&
         fabs(resultat.solution[0] - 2.0) < 1e-9 &&
@@ -321,6 +328,9 @@ void testProgrammationLineaire()
 
     verifie("primal dual : triangle",
         couverturePD.size() == 2);
+
+    verifie("bornes inferieures : triangle",
+        fabs(arrondi.borne - 1.5) < 1e-9 && fabs(primalDual.borne - 1.0) < 1e-9);
 
     verifie("optimum exact : triangle",
         couvertureExacte.size() == 2);

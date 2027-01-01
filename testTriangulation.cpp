@@ -593,6 +593,7 @@ int main()
     else
     {
         cout << "\nTriangulation de N2 terminee !" << endl;
+        triangulation.nettoyer(contour, nbContour);
     }
 
     // ==========================================

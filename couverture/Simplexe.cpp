@@ -36,6 +36,10 @@ namespace
 
                 double facteur = valeurs[i][colonne];
 
+                // Rien a soustraire : on gagne beaucoup de temps.
+                if (facteur == 0.0)
+                    continue;
+
                 for (size_t j = 0; j <= colonnes; ++j)
                     valeurs[i][j] -= facteur * valeurs[ligne][j];
 
@@ -70,13 +74,15 @@ namespace
             while (true)
             {
                 size_t entrante = limite;
+                double minimum = -EPS;
 
+                // On prend la colonne qui ameliore le plus l'objectif (regle de Dantzig).
                 for (size_t j = 0; j < limite; ++j)
                 {
-                    if (valeurs.back()[j] < -EPS)
+                    if (valeurs.back()[j] < minimum)
                     {
                         entrante = j;
-                        break;
+                        minimum = valeurs.back()[j];
                     }
                 }
 
@@ -226,7 +232,7 @@ Simplexe::Resultat Simplexe::resoudre(
             throw std::runtime_error("Erreur pendant la phase 1");
 
         if (tableau.valeurs.back()[total] < -EPS)
-            return {Statut::INFAISABLE, 0.0, {}};
+            return {Statut::INFAISABLE, 0.0, {}, {}};
 
         tableau.retirerArtificielles(limite);
     }
@@ -243,6 +249,7 @@ Simplexe::Resultat Simplexe::resoudre(
         return {
             Statut::NON_BORNE,
             std::numeric_limits<double>::infinity(),
+            {},
             {}
         };
     }
@@ -263,5 +270,11 @@ Simplexe::Resultat Simplexe::resoudre(
 
     double valeur = tableau.valeurs.back()[total];
 
-    return {Statut::OPTIMAL, valeur, solution};
+    // La solution duale se lit dans la ligne objectif, sous les variables d'ecart.
+    std::vector<double> duale(m);
+
+    for (size_t i = 0; i < m; ++i)
+        duale[i] = tableau.valeurs.back()[n + i];
+
+    return {Statut::OPTIMAL, valeur, solution, duale};
 }

@@ -6,6 +6,7 @@
 #include <cmath>
 #include "Triangulation.h"
 #include "Nuage.h"
+#include "Contour.h"
 
 Triangulation::Triangulation()
 {
@@ -179,7 +180,10 @@ bool Triangulation::insererPoint(const Vecteur2D& point)
 
     maTriangulation.creeFace(0, aretesCAP);
 
-    cout << "Point insere avec succes !" << endl;
+    // 11. Ameliorer les 3 anciennes aretes
+    ameliorer(AB, P);
+    ameliorer(BC, P);
+    ameliorer(CA, P);
 
     return true;
 }
@@ -368,7 +372,12 @@ bool Triangulation::insererPointSurArete(const Vecteur2D& point) {
         maTriangulation.creeFace(0, aretesXPB);
     }
 
-    cout << "Point insere sur une arete avec succes !" << endl;
+    // 13. Ameliorer les aretes opposees au nouveau point
+    for (int i = 0; i < nombreFaces; i++)
+    {
+        ameliorer(aretesAX[i], P);
+        ameliorer(aretesXB[i], P);
+    }
 
     return true;
 }
@@ -382,7 +391,6 @@ bool Triangulation::insererPoints(Vecteur2D* points, int nbPoints) {
     const double epsilon = 1e-9;
 
     int nombreInseres = 0;
-    int nombreDejaPresents = 0;
 
     for (int i = 0; i < nbPoints; i++) {
         // Vérifier si le point existe déjà comme sommet
@@ -399,10 +407,7 @@ bool Triangulation::insererPoints(Vecteur2D* points, int nbPoints) {
 
         // Ne pas insérer deux fois le même sommet
         if (dejaPresent)
-        {
-            nombreDejaPresents++;
             continue;
-        }
 
         // Insérer le point
         if (!insererPoint(points[i])) {
@@ -413,11 +418,105 @@ bool Triangulation::insererPoints(Vecteur2D* points, int nbPoints) {
         nombreInseres++;
     }
 
-    cout << "\n===== BILAN INSERTION =====" << endl;
-    cout << "Points inseres : " << nombreInseres << endl;
-    cout << "Points deja presents : " << nombreDejaPresents << endl;
-
-    afficherStatistiques();
-
     return true;
+}
+
+void Triangulation::ameliorer(Arete<int, Vecteur2D>* AB, Sommet<Vecteur2D>* P) {
+    // 1. Recuperer les deux triangles qui touchent AB : ABP et ABC
+    PElement<Face<int, int, Vecteur2D>>* liste = maTriangulation.facesAdjacentes(AB);
+
+    if (PElement<Face<int, int, Vecteur2D>>::taille(liste) != 2) { // AB est au bord de la boite
+        PElement<Face<int, int, Vecteur2D>>::efface1(liste);
+        return;
+    }
+
+    Face<int, int, Vecteur2D>* face1 = liste->v;
+    Face<int, int, Vecteur2D>* face2 = liste->s->v;
+    PElement<Face<int, int, Vecteur2D>>::efface1(liste);
+
+    // 2. Chercher C, le sommet de l'autre cote de AB
+    Sommet<Vecteur2D>* A = AB->debut();
+    Sommet<Vecteur2D>* B = AB->fin();
+    Sommet<Vecteur2D>* C = NULL;
+
+    for (int i = 0; i < 3; i++) {
+        Sommet<Vecteur2D>* s1 = face1->contour[i].debut();
+        Sommet<Vecteur2D>* s2 = face2->contour[i].debut();
+
+        if (s1 != A && s1 != B && s1 != P) C = s1;
+        if (s2 != A && s2 != B && s2 != P) C = s2;
+    }
+
+    // 3. A et B doivent etre de chaque cote de PC, sinon PC sort des deux triangles
+    Vecteur2D PC = C->info - P->info;
+    double coteA = Vecteur2D::det(PC, A->info - P->info);
+    double coteB = Vecteur2D::det(PC, B->info - P->info);
+
+    const double epsilon = 1e-9;
+    bool opposes = (coteA > epsilon && coteB < -epsilon) || (coteA < -epsilon && coteB > epsilon);
+
+    if (!opposes) return;
+
+    // 4. On garde l'arete la plus courte
+    Vecteur2D vecteurAB = B->info - A->info;
+
+    if (PC.norme() >= vecteurAB.norme()) return;
+
+    // 5. Remplacer les triangles ABP et ABC par APC et BPC
+    Arete<int, Vecteur2D>* AP = maTriangulation.getAreteParSommets(A, P);
+    Arete<int, Vecteur2D>* BP = maTriangulation.getAreteParSommets(B, P);
+    Arete<int, Vecteur2D>* AC = maTriangulation.getAreteParSommets(A, C);
+    Arete<int, Vecteur2D>* BC = maTriangulation.getAreteParSommets(B, C);
+
+    maTriangulation.effaceFace(face1);
+    maTriangulation.effaceFace(face2);
+    maTriangulation.effaceAreteIsolee(AB);
+
+    Arete<int, Vecteur2D>* aretePC = maTriangulation.creeArete(0, P, C);
+
+    Arete<int, Vecteur2D>* aretesAPC[3] = {AP, aretePC, AC};
+    maTriangulation.creeFace(0, aretesAPC);
+
+    Arete<int, Vecteur2D>* aretesBPC[3] = {BP, aretePC, BC};
+    maTriangulation.creeFace(0, aretesBPC);
+
+    // 6. AC et BC sont maintenant opposees a P : on recommence avec elles
+    ameliorer(AC, P);
+    ameliorer(BC, P);
+}
+
+void Triangulation::nettoyer(Vecteur2D* contour, int nbContour) {
+    // Un triangle est dehors si son centre est hors du contour
+    auto estDehors = [contour, nbContour](const Face<int, int, Vecteur2D>* face) {
+        Vecteur2D A = face->contour[0].debut()->info;
+        Vecteur2D B = face->contour[1].debut()->info;
+        Vecteur2D C = face->contour[2].debut()->info;
+        Vecteur2D centre = (A + B + C) * (1.0 / 3);
+
+        return !estDansContour(centre, contour, nbContour);
+    };
+
+    maTriangulation.effaceToutesFacesParCondition(estDehors);
+    maTriangulation.effaceToutesAretesIsolees();
+    maTriangulation.effaceTousSommetsIsoles();
+}
+
+bool Triangulation::trianguler(Vecteur2D* contour, int nbContour, Vecteur2D* nuage, int nbNuage) {
+    int nbDedans;
+    int nbN2;
+    Vecteur2D* dedans = pointsDansContour(nuage, nbNuage, contour, nbContour, nbDedans);
+    Vecteur2D* N2 = construireN2(dedans, nbDedans, contour, nbContour, nbN2);
+
+    double xmin, xmax, ymin, ymax;
+    minMax(N2, nbN2, xmin, xmax, ymin, ymax);
+
+    // Boite un peu plus grande, pour que le contour ne la touche pas
+    initialiserTriangulation(xmin - 1, xmax + 1, ymin - 1, ymax + 1);
+    bool resultat = insererPoints(N2, nbN2);
+    nettoyer(contour, nbContour);
+
+    delete[] dedans;
+    delete[] N2;
+
+    return resultat;
 }

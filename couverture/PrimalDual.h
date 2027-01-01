@@ -16,6 +16,9 @@ public:
     {
         std::vector<Sommet<T> *> couverture;
 
+        // Somme des y : c'est une borne inferieure de l'optimum.
+        this->borne = 0;
+
         // Budget restant de chaque sommet.
         std::unordered_map<Sommet<T> *, double> budget;
 
@@ -41,6 +44,8 @@ public:
                 budget.at(u),
                 budget.at(v)
             );
+
+            this->borne += delta;
 
             // Mise a jour des budgets.
             budget.at(u) -= delta;
